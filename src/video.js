@@ -8,9 +8,14 @@
   const BH = root.BH, esc = BH.esc, I = BH.icon, D = BH.data, E = BH.mp4, P = BH.PAGES, doc = root.document, nav = root.navigator || {};
   if (!E || !D.fixes) return;
 
-  /* limit: the most one part may weigh: just under 1 GB, however a computer counts it.
+  /* limits: the upload limits to choose from, in MB. It starts on `usual`, then on the one chosen last.
+     limit: the most one part may weigh for it, in bytes: just under it, however a computer counts.
      small: what a smaller copy keeps. At this size the words on a phone's screen stay sharp. */
-  const cfg = BH.splitter = { limit: 990e6, small: { short: 1080, fps: 30, rate: 4e6 } };
+  const cfg = BH.splitter = { limits: [500, 1000, 2000, 5000], usual: 1000, limit: 0, small: { short: 1080, fps: 30, rate: 4e6 } };
+  let upTo = 0;
+  const limitTo = (mb) => { upTo = cfg.limits.indexOf(mb) >= 0 ? mb : cfg.usual; cfg.limit = upTo * 0.99e6; };
+  const label = (mb) => (mb < 1000 ? `${mb} MB` : `${mb / 1000} GB`), under = () => `under ${label(upTo)}`;
+  limitTo(BH.state.pref.upTo);
   const MODELS = D.fixes.reset.models.map((m) => ({ id: m.letter.toLowerCase(), letter: m.letter, name: m.name, tone: m.tone }));
   const CLAUDE = BH.variant === 'artifact', TMP = 'bh-video-', DAY = 864e5;
 
@@ -47,9 +52,10 @@
   const GOOD = [
     ['quality', 'Does splitting change the quality?', 'No. With “Same quality” each part is the recording’s own picture and sound, copied as they are. Nothing is converted and nothing is cut out: played one after the other, the parts are the whole recording.'],
     ['private', 'Where does my recording go?', 'Nowhere. This page reads it and splits it on your device. It leaves your device only when you upload the parts to your task yourself.'],
+    ['limit', 'Which upload limit do I choose?', `Keep ${label(cfg.usual)} unless your task shows another one: parts that small also go through where bigger files are allowed. If an upload says the file is too big, choose ${label(cfg.limits[0])}. The hub remembers your choice.`],
     ['uneven', 'Why do some parts last longer than others?', 'The recording is cut by size, because size is what stops an upload. A minute of scrolling weighs more than a minute of waiting for a reply.'],
     ['smaller', 'What does “Smaller file” change?', 'It makes a new copy, at most 1080 pixels on its short side and 30 pictures a second, so it uploads faster. The words stay readable and the sound isn’t touched. It takes a few minutes, and works best in Chrome or Edge on a computer.'],
-    ['failing', 'An upload still fails. What now?', 'Press + to make more, smaller parts, or choose “Smaller file”. Upload one part at a time, and wait until each one has finished. Still stuck? Ask a QM in the War Room.']
+    ['failing', 'An upload still fails. What now?', 'Choose a smaller upload limit, or “Smaller file”. Upload one part at a time, and wait until each one has finished. Still stuck? Ask a QM in the War Room.']
   ];
 
   /* ---------- the work ---------- */
@@ -63,6 +69,17 @@
     x.ok = ok; x.min = x.min || parts.length; x.where = '';
     return true;
   }
+  /* What the upload limit means for this recording: as few parts as fit it, or nothing to do. */
+  async function measure(s) {
+    const lim = cfg.limit, again = async (x) => { x.min = 0; x.full = false; if (await cut(x)) return true; forget(x); x.parts = null; return false; };
+    const fits = await again(s.same);
+    if (s.small && !(await again(s.small))) { if (s.small.movie.name) toss(s.small.movie.name); s.small = null; }
+    /* Too few places to cut it small enough as it is: a new copy has more of them, even if it isn't much smaller. */
+    s.can = await E.able(s.same.movie, { ...cfg.small, any: !fits });
+    if (lim !== cfg.limit) { await measure(s); return; }
+    s.go = s.file.size > lim || !!(s.job || s.small);
+    if (!fits) s.mode = 'small'; else if (!s.job && !s.small) s.mode = 'same';
+  }
   /* A download may still be reading an address when the page is done with it, so it goes a minute later. */
   const forget = (x) => { const urls = ((x && x.parts) || []).map((p) => p.url); if (urls.length) setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 6e4); };
 
@@ -75,12 +92,9 @@
       if (S !== s) return;
       s.url = URL.createObjectURL(file);
       s.same = { movie: m };
-      const fits = await cut(s.same);
-      /* Too few places to cut it small enough as it is: a new copy has more of them, even if it isn't much smaller. */
-      s.can = await E.able(m, { ...cfg.small, any: !fits });
+      await measure(s);
       if (S !== s) return;
-      s.movie = m; s.go = file.size > cfg.limit;
-      if (!fits) s.mode = 'small';
+      s.movie = m;
     } catch (e) {
       if (S !== s) return;
       s.err = /^Not(Readable|Found)Error$/.test(e && e.name) ? 'gone' : SAY[e && e.code] ? e.code : 'odd';
@@ -221,6 +235,9 @@
   const holes = [9, 18, 27, 36, 45, 54].map((y) => `<rect x="45" y="${y}" width="4" height="5" rx="1"/><rect x="71" y="${y}" width="4" height="5" rx="1"/>`).join('');
   const art = () => `<span class="vs-art" aria-hidden="true"><svg viewBox="0 0 120 106" focusable="false"><g class="vs-strip"><rect class="vs-tape" x="42" y="4" width="36" height="64" rx="5"/><g class="vs-holes">${holes}</g><rect class="vs-shot" x="52" y="9" width="16" height="23" rx="2.5"/><rect class="vs-shot two" x="52" y="36" width="16" height="23" rx="2.5"/></g><path class="vs-honey" d="M24 74c8-6 16 4 24 0s16-4 24 0 16 4 24 0v14a13 13 0 0 1-13 13H37a13 13 0 0 1-13-13z"/><path class="vs-glass" d="M31 51h58a7 7 0 0 1 7 7v30a13 13 0 0 1-13 13H37a13 13 0 0 1-13-13V58a7 7 0 0 1 7-7z"/><path class="vs-shine" d="M33 62v20"/><rect class="vs-rim" x="27" y="43" width="66" height="10" rx="5"/></svg><span class="vs-abee">${BH.art.bee()}</span></span>`;
 
+  /* The upload limit, where it can be changed at any time. */
+  const limits = () => `<div class="vs-limit"><b id="vs-ll">${I('up', 18)} Upload limit</b><div class="seg" role="group" aria-labelledby="vs-ll">${cfg.limits.map((mb) => `<button type="button" data-vs="limit:${mb}" aria-pressed="${mb === upTo}">${label(mb)}</button>`).join('')}</div><small>Not sure? Keep ${label(cfg.usual)}.</small></div>`;
+
   const empty = () => {
     const m = model();
     return `${S.err ? callout('err', SAY[S.err]) : ''}
@@ -231,6 +248,7 @@
         <span class="btn pri big">${I('record', 20)} Choose the recording</span>
         <small class="vs-or">or drop it here</small>
       </label>
+      ${limits()}
       <ul class="vs-why"><li>${I('lock', 17)} Stays on your device</li><li>${I('clock', 17)} Ready in seconds</li><li>${I('ok', 17)} Same quality, nothing cut out</li></ul>`;
   };
 
@@ -243,6 +261,7 @@
         <div class="vs-marks" aria-hidden="true"></div>
         <div class="vs-verdict"></div>
         ${S.note ? `<p class="vs-note">${I('bulb', 16)}<span>${esc(S.note)}</span></p>` : ''}
+        ${limits()}
       </div>`;
   };
 
@@ -253,14 +272,15 @@
     const x = now(), parts = (x && x.parts) || [], n = parts.length, end = S.movie.end, big = S.file.size > cfg.limit, light = S.can && S.can.why !== 'small';
     const other = BH.$('[data-vs="other"]', host); if (other) other.hidden = !!S.job;
     if (!S.go) {
-      el.innerHTML = `<div class="vs-fits">${BH.art.bee()}<div><b>It already fits. Upload it as it is.</b><p>${size(S.file.size)} is under 1 GB, so there’s nothing to do here. If the upload still won’t go through, split it or make it smaller.</p><div class="row"><button type="button" class="btn sm" data-vs="split">${I('cut', 16)} Split it anyway</button>${light ? `<button type="button" class="btn sm" data-vs="lighter">${I('jar', 16)} Make it smaller</button>` : ''}</div></div></div>`;
+      el.innerHTML = `<div class="vs-fits">${BH.art.bee()}<div><b>It already fits. Upload it as it is.</b><p>${size(S.file.size)} is ${under()}, so there’s nothing to do here. If the upload still won’t go through, split it or make it smaller.</p><div class="row"><button type="button" class="btn sm" data-vs="split">${I('cut', 16)} Split it anyway</button>${light ? `<button type="button" class="btn sm" data-vs="lighter">${I('jar', 16)} Make it smaller</button>` : ''}</div></div></div>`;
     } else {
       const chip = (tone, icon, t) => `<span class="chip ${tone}">${I(icon, 14)} ${t}</span>`, all = parts.reduce((a, p) => a + p.size, 0);
-      el.innerHTML = S.mode === 'small' && S.small ? `${chip('vs-good', 'ok', `${size(S.file.size)} → ${size(all)}`)}<span>The smaller copy is <b>${many(n)}</b>${n > 1 ? ', each' : ','} under 1 GB.</span>`
-        : `${big ? chip('amber', 'cut', 'Too big for one upload') : chip('vs-good', 'ok', 'Fits in one upload')}<span>${n > 1 ? `${big ? 'It splits' : 'Split'} into <b>${n} parts</b>${big ? ', each under 1 GB' : ''}.` : n ? 'In one piece, it’s your own file: upload it as it is.' : S.mode === 'same' ? 'It can’t be cut small enough as it is. Make it smaller instead.' : S.can && S.can.ok ? `A smaller copy would be about <b>${size(S.can.bytes)}</b>.` : 'A smaller copy can’t be made in this browser.'}</span>`;
+      el.innerHTML = S.mode === 'small' && S.small ? `${chip('vs-good', 'ok', `${size(S.file.size)} → ${size(all)}`)}<span>The smaller copy is <b>${many(n)}</b>${n > 1 ? ', each' : ','} ${under()}.</span>`
+        : `${big ? chip('amber', 'cut', 'Too big for one upload') : chip('vs-good', 'ok', 'Fits in one upload')}<span>${n > 1 ? `${big ? 'It splits' : 'Split'} into <b>${n} parts</b>${big ? `, each ${under()}` : ''}.` : n ? 'In one piece, it’s your own file: upload it as it is.' : S.mode === 'same' ? 'It can’t be cut small enough as it is. Make it smaller instead.' : S.can && S.can.ok ? `A smaller copy would be about <b>${size(S.can.bytes)}</b>.` : 'A smaller copy can’t be made in this browser.'}</span>`;
     }
     const box = BH.$('.vs-cuts', host), marks = BH.$('.vs-marks', host), on = S.go && n > 1, room = marks.clientWidth / 100;
-    box.className = 'vs-cuts' + (anim ? ' anim' : '') + (n > 7 ? ' tight' : '');
+    const close = parts.some((p, k) => k && k < n - 1 && (p.to - p.from) / end * 100 * room < 40);
+    box.className = 'vs-cuts' + (anim ? ' anim' : '') + (n > 7 || close ? ' tight' : '');
     box.innerHTML = on ? parts.slice(1).map((p) => { const at = p.from / end; return `<span class="vs-cut" style="--x:${(at * 100).toFixed(2)}%;--d:${Math.round(at * 1000)}ms"><i>${I('cut', 16)}</i></span>`; }).join('') + (anim ? `<span class="vs-fly">${BH.art.bee()}</span>` : '') : '';
     marks.innerHTML = on ? parts.map((p, k) => { const w = (p.to - p.from) / end * 100; return `<span style="left:${(p.from / end * 100).toFixed(2)}%;width:${w.toFixed(2)}%">${w * room > 100 ? `Part ${k + 1} · ${time(p.to - p.from)}` : w * room > 46 ? `Part ${k + 1}` : w * room > 14 ? k + 1 : ''}</span>`; }).join('') : `<span style="left:0;width:50%;text-align:left">0:00</span><span style="left:50%;width:50%;text-align:right">${time(end)}</span>`;
   }
@@ -269,9 +289,11 @@
     <div class="vs-models${S.model ? '' : ' ask'}" role="group" aria-label="Which model did you record?">${MODELS.map((m) => `<button type="button" class="vs-model ${esc(m.tone)}" data-vs="model:${m.id}" aria-pressed="${m.id === S.model}"><span class="mb ${esc(m.tone)}">${esc(m.letter)}</span><b>${esc(m.name)}</b><span class="vs-tick" aria-hidden="true">${I('ok', 20)}</span></button>`).join('')}</div>
     ${S.model ? '' : `<p class="fx-lead vs-hint">It decides the file names, so they’re right for your task.</p>`}`;
 
+  /* How full a jar is: to the brim at the upload limit. */
+  const full = (bytes) => Math.min(1, Math.max(0.08, bytes / cfg.limit)).toFixed(3);
   const item = (p, k, n) => {
     const f = name(k, n, p.type), label = n > 1 ? `part ${k + 1}` : 'the smaller copy', cls = `btn ${p.saved ? '' : 'pri'}`, inner = p.saved ? `${I('ok', 18)} Saved` : `${I('down', 18)} Download`;
-    return `<li class="vs-part${p.saved ? ' saved' : ''}" style="--i:${Math.min(k, 9)};--lv:${Math.min(1, Math.max(0.08, p.size / 1e9)).toFixed(3)}">
+    return `<li class="vs-part${p.saved ? ' saved' : ''}" style="--i:${Math.min(k, 9)};--lv:${full(p.size)}">
       <span class="vs-jar" aria-hidden="true"><i></i><b>${n > 1 ? k + 1 : esc(model().letter)}</b></span>
       <div class="vs-pt"><b>${n > 1 ? `Part ${k + 1}` : 'One piece'}</b><code>${esc(f)}</code><small>${size(p.size)} · ${time(p.from)} to ${time(p.to)}</small></div>
       <div class="vs-pa"><button type="button" class="btn ghost" data-vs="play:${k}" aria-expanded="false" aria-label="Play ${label}">${I('play', 18)} <span>Play</span></button>${CLAUDE ? `<button type="button" class="${cls}" data-vs="save:${k}" aria-label="Download ${label}">${inner}</button>` : `<a class="${cls}" href="${p.url}" download="${esc(f)}" data-vs="save:${k}" aria-label="Download ${label}">${inner}</a>`}</div>
@@ -282,13 +304,13 @@
   function save() {
     const x = now(), can = S.can, n = x && x.parts ? x.parts.length : 0, light = can && can.why !== 'small', job = S.job;
     const seg = light ? `<div class="seg" role="group" aria-label="How to save it"><button type="button" data-vs="mode:same" aria-pressed="${S.mode === 'same'}"${S.same.parts ? '' : ' disabled'}>Same quality</button><button type="button" data-vs="mode:small" aria-pressed="${S.mode === 'small'}">Smaller file${S.small ? I('ok', 15) : ''}<span class="vs-sp"></span></button></div>` : '';
-    const count = n ? `<div class="vs-count" role="group" aria-label="Number of parts"><span>Parts</span><button type="button" data-vs="less" aria-label="One part fewer"${n <= x.min ? ` disabled title="${n > 1 ? `${n} is the fewest that keeps each part under 1 GB` : 'It’s in one piece'}"` : ''}>−</button><b aria-live="polite">${n}</b><button type="button" data-vs="more" aria-label="One part more"${x.full ? ' disabled' : ''}>+</button></div>` : '';
+    const count = n ? `<div class="vs-count" role="group" aria-label="Number of parts"><span>Parts</span><button type="button" data-vs="less" aria-label="One part fewer"${n <= x.min ? ` disabled title="${n > 1 ? `${n} is the fewest that keeps each part ${under()}` : 'It’s in one piece'}"` : ''}>−</button><b aria-live="polite">${n}</b><button type="button" data-vs="more" aria-label="One part more"${x.full ? ' disabled' : ''}>+</button></div>` : '';
     let body = '';
     if (S.mode === 'small' && !S.small) {
       const stop = S.why || (can && !can.ok ? can.why : '');
       body = job ? `<div class="vs-work"><div class="prog"><div class="barw"><div class="bar" role="progressbar" aria-label="Making the smaller copy" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="bar-bee">${BH.art.bee()}</span></div><span class="vs-pc"></span></div>
           <div class="vs-wf"><p><b class="vs-left"></b> Keep the hub open and your screen on. You can use its other pages meanwhile.</p><button type="button" class="btn sm" data-vs="stop">${I('x', 16)} Cancel</button></div></div>`
-        : `${stop ? callout(stop === 'broke' || stop === 'space' ? 'err' : 'warn', cant(stop)) : ''}${can && can.ok ? `<div class="vs-offer"><span class="vs-jar" style="--lv:${Math.min(1, Math.max(0.08, can.bytes / 1e9)).toFixed(3)}" aria-hidden="true"><i></i></span><div><b>About ${size(can.bytes)} instead of ${size(S.file.size)}</b><p>A lighter copy uploads faster. The words stay readable and the sound isn’t touched. Making it takes a few minutes, here on your device.</p></div><button type="button" class="btn pri" data-vs="shrink">${I('jar', 18)} ${S.why ? 'Try again' : 'Make it smaller'}</button></div>` : ''}`;
+        : `${stop ? callout(stop === 'broke' || stop === 'space' ? 'err' : 'warn', cant(stop)) : ''}${can && can.ok ? `<div class="vs-offer"><span class="vs-jar" style="--lv:${full(can.bytes)}" aria-hidden="true"><i></i></span><div><b>About ${size(can.bytes)} instead of ${size(S.file.size)}</b><p>A lighter copy uploads faster. The words stay readable and the sound isn’t touched. Making it takes a few minutes, here on your device.</p></div><button type="button" class="btn pri" data-vs="shrink">${I('jar', 18)} ${S.why ? 'Try again' : 'Make it smaller'}</button></div>` : ''}`;
     } else if (!x.ok) body = callout('err', ['The parts didn’t add up', 'So they aren’t offered here. Choose the recording again. If it happens twice, ask a QM in the War Room.']);
     else if (n === 1 && S.mode === 'same') body = `<p class="vs-own">${I('ok', 18)}<span>In one piece, it’s the file you already have. Press + to split it.</span></p>`;
     else body = `<ol class="vs-parts">${x.parts.map((p, k) => item(p, k, n)).join('')}</ol>
@@ -421,6 +443,19 @@
     async split() { S.go = true; S.mode = 'same'; if (S.same.parts && S.same.parts.length < 2) { S.same.min = 1; await cut(S.same, 2).catch(() => {}); } steps(true); show(BH.$('#vs-model', host)); },
     lighter() { S.go = true; S.mode = 'small'; steps(true); show(BH.$('#vs-model', host)); },
     mode(id) { if (S.mode === id) return; S.mode = id; steps(true); },
+    /* Another upload limit: the recording is cut again to fit it, and the next one starts with it. */
+    async limit(mb) {
+      if (+mb === upTo) return;
+      limitTo(+mb); BH.state.pref.upTo = upTo; BH.save();
+      BH.$$('[data-vs^="limit:"]', host).forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-vs') === 'limit:' + upTo)));
+      const s = S;
+      if (!s.movie) { say(`Upload limit: ${label(upTo)}.`); return; }
+      await measure(s);
+      if (S !== s) return;
+      steps(true);
+      const n = ((now() || {}).parts || []).length;
+      say(!s.go ? `It fits: nothing to split ${under()}.` : n ? `Now ${many(n)}, ${n > 1 ? 'each ' : ''}${under()}.` : 'It can’t be cut that small as it is. Make it smaller instead.');
+    },
     async less() { await count(-1); },
     async more() { await count(1); },
     shrink() { shrink(); steps(); },
@@ -457,7 +492,7 @@
     summary: 'Recording too big to upload? Split it into parts that fit, named for your task. Nothing is cut out, and nothing leaves your device.',
     render(el) {
       host = el;
-      const flow = [['record', 'Choose the recording', 'The video from your phone'], ['users', 'Say which model', 'It names the files for you'], ['cut', 'Save the parts', 'Each one under 1 GB'], ['up', 'Upload every part', 'In order, in that model’s slot']];
+      const flow = [['record', 'Choose the recording', 'The video from your phone'], ['users', 'Say which model', 'It names the files for you'], ['cut', 'Save the parts', 'Each one small enough'], ['up', 'Upload every part', 'In order, in that model’s slot']];
       el.innerHTML = `<header class="ph"><span class="ph-ic">${I(this.icon, 28)}</span><div><h1>${esc(this.title)}</h1><p>${esc(this.summary)}</p></div></header>
         <p class="sr-only" id="vs-say" role="status"></p>
         <section id="vs-rec"></section><section id="vs-model" hidden></section><section id="vs-save" hidden></section><section id="vs-upload" hidden></section><section id="vs-again" hidden></section>

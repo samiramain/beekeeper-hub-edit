@@ -327,7 +327,7 @@ for (const u of updates) add('updates', u.title, u.html, { p: 'What’s new · '
 for (const v of site.videos) add('videos', v.title, v.note, { p: 'Videos', a: 'v-' + v.id });
 for (const q of site.qms) add('help', q.name, `${q.role} ${q.hours} ${q.contact}`, { p: 'QMs', a: 'qms' });
 for (const g of qc.groups) for (const c of g.cards) add('qc', c.name, c.bodyHtml + ' ' + c.options.map((o) => o.tag + ' ' + o.html).join(' '), { p: 'How QC reviews · ' + g.title, a: c.id });
-add('video', 'Video splitter', 'Recording too big to upload? Split it into parts that fit, named for your task (screen_recording_a_part1). Same quality, or a smaller file. Compress a video, video compressor, make a video smaller, file too large, over 1 GB, MP4, MOV. Nothing leaves your device.', { p: 'Task' });
+add('video', 'Video splitter', 'Recording too big to upload? Split it into parts that fit, named for your task (screen_recording_a_part1). Same quality, or a smaller file. Compress a video, video compressor, make a video smaller, file too large, upload limit, over 1 GB, over 2 GB, MP4, MOV. Nothing leaves your device.', { p: 'Task' });
 add('feedback', 'Send feedback', 'Something unclear, wrong or missing in the hub? Suggest a change, an idea or a fix.', { p: 'Help' });
 for (const [k, tr] of Object.entries(sim.tracks)) tr.steps.forEach((s) => add('task', s.name, [s.see, s.do, ...(s.notes || [])].join(' '), { p: k === 'uk' ? 'Task, step by step · UK' : 'Task, step by step · Canada & Australia' }));
 
@@ -487,7 +487,7 @@ function videosFor(json, variant) {
 
 const tpl = read('src/index.html');
 const css = read('src/styles.css');
-const js = ['src/core.js', 'src/track.js', 'src/art.js', 'src/components.js', 'src/faq.js', 'src/pages.js', 'src/sections.js', 'src/mp4.js', 'src/video.js', 'src/main.js'].map(read).join('\n');
+const js = ['src/core.js', 'src/track.js', 'src/art.js', 'src/components.js', 'src/faq.js', 'src/pages.js', 'src/sections.js', 'src/mp4.js', 'src/video.js', 'src/news.js', 'src/main.js'].map(read).join('\n');
 const build = (variant) => {
   /* The page needs each video's address in this version only: drop the other versions' fields. */
   const videos = site.videos.map(({ file, claude, aliases, ...v }) => v);

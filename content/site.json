@@ -264,6 +264,16 @@
     }
   ],
   "qmsAsOf": "2026-12-13",
+  "announce": {
+    "about": "The New window on Home: shown once to each person, then a bee shows where the new page is. Change the id to show it to everyone again. After the until date it stops, and so do the small New tags. Without this block there is no window.",
+    "id": "video-splitter",
+    "until": "2027-02-28",
+    "route": "video",
+    "title": "Meet the Video splitter",
+    "text": "Recording too big to upload? Split it into parts that fit, named for your task. **Same quality**, and nothing leaves your device.",
+    "button": "Try it now",
+    "where": "Find it any time on Home, or in the menu under Task."
+  },
   "features": {
     "askForm": false
   },

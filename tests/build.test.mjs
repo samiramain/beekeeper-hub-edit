@@ -405,11 +405,21 @@ test('the Video splitter: in the Task menu, the search, the recording guide, bot
   for (const f of ['src/mp4.js', 'src/video.js']) assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), /https?:\/\/(?!www\.w3\.org)|\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\bimport\b/, f);
 });
 
+test('the New window on Home (site.json → announce) says something short, leads to a real page and has a last day', () => {
+  const n = data.site.announce;
+  if (!n) return; /* nothing new to say: no window */
+  for (const k of ['id', 'until', 'route', 'title', 'text', 'button', 'where']) assert.ok(typeof n[k] === 'string' && n[k].trim(), 'announce needs ' + k);
+  assert.match(n.id, /^[a-z0-9-]+$/);
+  assert.ok(/^\d{4}-\d\d-\d\d$/.test(n.until) && new Date(n.until + 'T00:00:00Z').toISOString().startsWith(n.until), 'until is a real date: ' + n.until);
+  assert.equal(resolves(n.route), null);
+  assert.ok(n.title.length <= 48 && n.text.length <= 170 && n.button.length <= 20 && n.where.length <= 70, 'it is a glance, not a page');
+});
+
 test('no em dashes anywhere in the hub\'s text', () => {
   const t = JSON.stringify(data);
   const at = t.indexOf('—');
   assert.equal(at, -1, at < 0 ? '' : t.slice(Math.max(0, at - 80), at + 40));
-  for (const f of ['src/core.js', 'src/art.js', 'src/components.js', 'src/faq.js', 'src/pages.js', 'src/sections.js', 'src/main.js', 'src/index.html'])
+  for (const f of ['src/core.js', 'src/art.js', 'src/components.js', 'src/faq.js', 'src/pages.js', 'src/sections.js', 'src/mp4.js', 'src/video.js', 'src/news.js', 'src/main.js', 'src/index.html'])
     for (const line of readFileSync(join(ROOT, f), 'utf8').split('\n')) if (line.includes('—') && !/^\s*(\/\*|\/\/|\*)/.test(line)) assert.fail(`${f}: ${line.trim().slice(0, 100)}`);
 });
 

@@ -1504,8 +1504,8 @@ mark { background: color-mix(in srgb, var(--amber-500) 35%, transparent); color:
 .menu-sheet.open .ms-nav > :nth-child(6) { transition-delay: 150ms; } .menu-sheet.open .ms-nav > :nth-child(7) { transition-delay: 180ms; }
 .menu-sheet.open .ms-nav > :nth-child(8) { transition-delay: 210ms; }
 .ms-nav .nav-open { opacity: 0; transform: translateY(10px); transition: opacity .3s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
-.ms-quick { display: flex; gap: 8px; margin-top: 12px; }
-.ms-quick .btn { flex: 1; }
+.ms-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ms-quick .btn { flex: 1 1 40%; padding-inline: 10px; white-space: nowrap; }
 @media (max-width: 1023px) {
   .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .tabs a, .tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); text-decoration: none; font-size: .74rem; font-weight: 700; transition: color .2s ease; }
@@ -1954,7 +1954,7 @@ textarea.nudge { animation: nudge .4s ease; border-color: var(--amber-500); }
 /* ---------- Video splitter: the recording as a strip of film, cut where the bee flies, and a honey jar per part ---------- */
 .vs-drop { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 4px; padding: 18px 20px 22px; border-radius: 26px; border: 2px dashed color-mix(in srgb, var(--amber-500) 60%, var(--border)); background: var(--surface); text-align: center; cursor: pointer; overflow: hidden; transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease; }
 .vs-drop::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 90% at 50% 0%, color-mix(in srgb, var(--amber-500) 24%, transparent), transparent 75%); }
-.vs-drop::after, .vs-frames { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24.25' height='42'%3E%3Cpath d='M0 7 12.12 0 24.25 7V21L12.12 28 0 21ZM12.12 28V42' fill='none' stroke='%23F59E0B' stroke-opacity='.45' stroke-width='1.4'/%3E%3C/svg%3E"); }
+.vs-drop::after, .vs-frames, .nw-art::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24.25' height='42'%3E%3Cpath d='M0 7 12.12 0 24.25 7V21L12.12 28 0 21ZM12.12 28V42' fill='none' stroke='%23F59E0B' stroke-opacity='.45' stroke-width='1.4'/%3E%3C/svg%3E"); }
 .vs-drop::after { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .5; -webkit-mask-image: radial-gradient(75% 75% at 50% 35%, transparent 45%, #000); mask-image: radial-gradient(75% 75% at 50% 35%, transparent 45%, #000); }
 .vs-drop:hover, .vs-drop.over { border-color: var(--amber-500); box-shadow: 0 18px 44px -28px var(--amber-500); }
 .vs-drop.over { border-style: solid; transform: scale(1.01); }
@@ -2040,7 +2040,7 @@ textarea.nudge { animation: nudge .4s ease; border-color: var(--amber-500); }
 .vs-part.saved .vs-pa [data-vs^="save:"] { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--border)); }
 .vs-part video { grid-column: 1 / -1; justify-self: center; max-width: 100%; max-height: min(64vh, 560px); border-radius: 14px; background: #000; }
 .vs-noplay { grid-column: 1 / -1; margin: 0; color: var(--text-2); font-size: .93rem; }
-/* The jar: full is 1 GB. Its lid closes when the part is saved. */
+/* The jar: full is the upload limit. Its lid closes when the part is saved. */
 .vs-jar { position: relative; flex: none; width: 46px; height: 56px; }
 .vs-jar::before { content: ''; position: absolute; left: 6px; right: 6px; top: 2px; height: 9px; border-radius: 4px; background: var(--amber-600); z-index: 1; }
 .vs-jar i { position: absolute; left: 0; right: 0; top: 10px; bottom: 0; overflow: hidden; border: 2px solid color-mix(in srgb, var(--amber-600) 70%, var(--border-strong)); border-radius: 9px 9px 14px 14px; background: color-mix(in srgb, var(--amber-300) 10%, var(--surface-2)); }
@@ -2122,3 +2122,91 @@ textarea.nudge { animation: nudge .4s ease; border-color: var(--amber-500); }
 @keyframes vsFill { from { transform: scaleY(0); } }
 @keyframes vsFly { 0% { left: 0; opacity: 0; } 8%, 88% { opacity: 1; } 100% { left: calc(100% - 34px); opacity: 0; } }
 @media print { .vs-drop, .vs-pa, .vs-opts { display: none !important; } }
+
+/* The upload limit, under the box and under the strip */
+.vs-limit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin-top: 16px; }
+.vs-limit b { display: inline-flex; align-items: center; gap: 7px; }
+.vs-limit b svg { color: var(--amber-500); }
+.vs-limit small { color: var(--muted); font-size: .9rem; }
+.vs-file .vs-limit { justify-content: flex-start; padding-top: 14px; border-top: 1px solid var(--border-soft); }
+@media (max-width: 640px) {
+  .vs-limit { justify-content: space-between; }
+  .vs-limit small { order: 1; }
+  .vs-limit .seg { order: 2; flex: 1 1 100%; }
+  .vs-limit .seg button { flex: 1; padding: 7px 4px; min-height: 40px; }
+}
+
+/* ---------- What is new: a window on Home, once, and small tags where the new page lives ---------- */
+.tag-new { flex: none; font-style: normal; font-size: .7rem; font-weight: 800; line-height: 1.5; letter-spacing: .01em; padding: 1px 8px; border-radius: 99px; background: var(--amber-500); color: var(--on-amber); }
+.nav-a .tag-new { margin-left: auto; }
+.h-cut .tag-new { margin-left: 2px; }
+@media (max-width: 1180px) { .top-links { gap: 2px; } .top-links .btn { padding-inline: 12px; } }
+.news { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 14px; border: 0; background: transparent; color: var(--text); overflow: auto; overscroll-behavior: contain; }
+.news[open] { display: grid; place-items: center; }
+.news::backdrop { background: rgba(14, 11, 6, .62); backdrop-filter: blur(3px); }
+.nw { position: relative; width: min(460px, 100%); overflow: hidden; border-radius: 28px; border: 1px solid color-mix(in srgb, var(--amber-500) 48%, var(--border)); background: var(--surface); box-shadow: var(--shadow-pop); text-align: center; outline: none; }
+.nw-art { position: relative; isolation: isolate; padding: 34px 16px 8px; background: radial-gradient(75% 95% at 50% 0%, color-mix(in srgb, var(--amber-500) 34%, transparent), transparent 80%), var(--surface-2); }
+.nw-art::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .4; -webkit-mask-image: radial-gradient(80% 80% at 50% 40%, transparent 40%, #000); mask-image: radial-gradient(80% 80% at 50% 40%, transparent 40%, #000); }
+.nw-scene { display: block; width: 100%; overflow: visible; }
+.nw-scene g { transform-box: fill-box; }
+.nw-tape { fill: #3A2E14; stroke: color-mix(in srgb, var(--amber-500) 55%, #3A2E14); stroke-width: 1.2; }
+.nw-chat { fill: none; stroke: #22180A; stroke-opacity: .38; stroke-width: 3.6; stroke-linecap: round; }
+.nw-piece { transform: translateX(calc((var(--k) - 1) * 8px)); transform-origin: 50% 50%; }
+.nw-air { fill: color-mix(in srgb, var(--amber-300) 14%, var(--surface)); }
+.nw-honey { fill: var(--amber-500); }
+.nw-glass { fill: none; stroke: var(--amber-600); stroke-width: 2.8; }
+.nw-shine { fill: none; stroke: #fff; stroke-opacity: .6; stroke-width: 4; stroke-linecap: round; }
+.nw-lid { fill: var(--amber-600); transform-box: fill-box; transform-origin: 90% 100%; }
+.nw-no { fill: #FFF8E7; }
+.nw-scene text { fill: #22180A; font: 850 14px/1 var(--font); text-anchor: middle; }
+.nw-ok { transform-origin: 50% 50%; }
+.nw-ok circle { fill: var(--ok); stroke: var(--surface-2); stroke-width: 2.4; }
+.nw-ok path { fill: none; stroke: var(--surface-2); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.nw-snip { color: var(--on-amber); transform-origin: 50% 50%; }
+.nw-snip circle { fill: var(--amber-500); stroke: var(--surface-2); stroke-width: 3.5; }
+.nw-bee { position: absolute; left: calc(100% - 112px); top: 12px; width: 46px; }
+.nw-cell { position: relative; display: grid; place-items: center; width: 116px; height: 130px; margin: 4px auto 12px; color: var(--on-amber); }
+.nw-cell > svg { grid-area: 1 / 1; }
+.nw-cell > svg:first-child { width: 100%; fill: var(--amber-500); }
+.nw-tag { position: absolute; left: 16px; top: 16px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px 4px 9px; border-radius: 99px; background: var(--amber-500); color: var(--on-amber); font-weight: 800; font-size: .86rem; }
+.nw-x { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--text-2); }
+.nw-x:hover { background: var(--surface); color: var(--text); }
+.nw-b { padding: 18px 26px 24px; }
+.nw-b h2 { margin: 0 0 6px; font-size: 1.6rem; line-height: 1.2; letter-spacing: -.02em; }
+.nw-b p { margin: 0; color: var(--text-2); text-wrap: pretty; }
+.nw-b p b { color: var(--text); }
+.nw-go { display: flex; gap: 10px; margin: 18px 0 12px; }
+.nw-go .btn { flex: 1 1 0; }
+.nw-go .btn.pri { flex-grow: 1.6; }
+.nw-b small { display: block; color: var(--muted); font-size: .9rem; text-wrap: balance; }
+.nw-fly { position: fixed; left: 0; top: 0; z-index: 90; width: 46px; pointer-events: none; }
+.nw-lit { border-color: var(--amber-500) !important; background: color-mix(in srgb, var(--amber-500) 22%, var(--surface)) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber-500) 45%, transparent); }
+@media (max-width: 380px) { .nw-b { padding: 16px 18px 20px; } .nw-b h2 { font-size: 1.45rem; } }
+@media (max-height: 560px) { .nw-art { display: none; } .nw-b { padding-top: 56px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .news[open] .nw { animation: nwIn .55s cubic-bezier(.3, 1.45, .5, 1); }
+  .news[open]::backdrop { animation: spotFade .3s ease; }
+  .news.closing .nw { animation: nwOut .17s ease forwards; }
+  .news.closing::backdrop { animation: spotFadeOut .17s ease forwards; }
+  .nw-tag svg { animation: nwTwinkle 2.4s ease-in-out infinite; }
+  .nw-piece { animation: nwPiece 6.4s cubic-bezier(.5, 0, .2, 1) calc(var(--k) * .13s + .35s) infinite both; }
+  .nw-snip { animation: nwSnip 6.4s cubic-bezier(.3, 1.5, .5, 1) calc(var(--k) * .55s + .35s) infinite both; }
+  .nw-lid { animation: nwLid 6.4s ease-in-out calc(var(--k) * .13s + .35s) infinite both; }
+  .nw-honey { animation: nwHoney 6.4s cubic-bezier(.3, .9, .3, 1) calc(var(--k) * .13s + .35s) infinite both; }
+  .nw-ok { animation: nwOk 6.4s ease-out calc(var(--k) * .13s + .35s) infinite both; }
+  .nw-bee { animation: nwBee 6.4s linear .35s infinite both; }
+  .nw-bee .bee, .nw-fly .bee { animation: beeBob 1.6s ease-in-out infinite; }
+  .nw-lit { animation: nwLit 1.1s ease-out 3; }
+  .h-cut:hover .h-hive-ic { transform: rotate(-14deg) scale(1.12); }
+}
+@keyframes nwIn { from { opacity: 0; transform: translateY(34px) scale(.86); } }
+@keyframes nwOut { to { opacity: 0; transform: translateY(10px) scale(.95); } }
+@keyframes nwTwinkle { 50% { transform: scale(1.25) rotate(18deg); } }
+@keyframes nwPiece { 0% { opacity: 0; transform: translateX(-26px); } 6%, 19% { opacity: 1; transform: none; } 31%, 40% { opacity: 1; transform: translateX(calc((var(--k) - 1) * 8px)); } 51% { opacity: 1; transform: translateY(72px) scale(.36); } 55%, 100% { opacity: 0; transform: translateY(84px) scale(.3); } }
+@keyframes nwSnip { 0%, 17% { transform: scale(0) rotate(-140deg); } 22%, 33% { transform: none; } 37%, 100% { transform: scale(0); } }
+@keyframes nwLid { 0%, 37% { transform: none; } 43%, 52% { transform: translate(6px, -9px) rotate(24deg); } 59%, 100% { transform: none; } }
+@keyframes nwHoney { 0%, 50% { transform: translateY(30px); } 62%, 95% { transform: none; } 100% { transform: translateY(30px); } }
+@keyframes nwOk { 0%, 62% { transform: scale(0); } 66% { transform: scale(1.3); } 70%, 95% { transform: none; } 100% { transform: scale(0); } }
+@keyframes nwBee { 0% { left: -46px; opacity: 0; } 6% { opacity: 1; } 36%, 94% { left: calc(100% - 112px); opacity: 1; } 100% { left: calc(100% - 112px); opacity: 0; } }
+@keyframes nwLit { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--amber-500) 70%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
+@media print { .news, .nw-fly { display: none !important; } }

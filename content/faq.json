@@ -5366,20 +5366,23 @@
         "recording won't upload",
         "big file upload fails",
         "upload size limit",
+        "maximum file size for an upload",
         "file over 1 GB",
         "video over 1GB",
+        "recording over 2 GB",
         "how do I split my recording",
         "split my video into parts",
         "compress the recording",
         "make the video smaller",
-        "video splitter"
+        "video splitter",
+        "where is the video splitter"
       ],
       "tags": [
         "upload",
         "screen recording",
         "file size"
       ],
-      "answer": "Open the **Video splitter**. It cuts your recording into parts under 1 GB, named for your task (`screen_recording_a_part1`, `screen_recording_a_part2`…). Nothing is cut out, and your recording stays on your device. Then upload **every part, in order**, in that model's **Screen Recording** field, and check that each one finished uploading.\n\nIt can also make the file smaller, in Chrome or Edge on a computer. Don't cut the waiting time out to save space.",
+      "answer": "Open the **Video splitter**. It cuts your recording into parts that fit, named for your task (`screen_recording_a_part1`, `screen_recording_a_part2`…). Nothing is cut out, and your recording stays on your device. You choose the upload limit there: if you're not sure, keep 1 GB. Then upload **every part, in order**, in that model's **Screen Recording** field, and check that each one finished uploading.\n\nIt can also make the file smaller, in Chrome or Edge on a computer. Don't cut the waiting time out to save space.",
       "links": [
         "video",
         "g3-fields-in-each-rate-model-step",
@@ -5387,7 +5390,7 @@
         "common-errors/3-record-the-whole-run"
       ],
       "source": "The hub's Video splitter; Common errors 3 and 9; Guidelines 3: Screen Recording field",
-      "note": "Gap: no source gives an upload size limit. The Video splitter keeps each part under 1 GB, the limit named in the team's pull request 9: confirm it with the QM team. For a PDF that is too big, no source says what to do."
+      "note": "Gap: no source gives an upload size limit. The Video splitter offers 500 MB, 1 GB, 2 GB and 5 GB and starts on 1 GB, the limit named in the team's pull request 9: confirm the real one with the QM team. For a PDF that is too big, no source says what to do."
     },
     {
       "id": "e-upload-someone-else",

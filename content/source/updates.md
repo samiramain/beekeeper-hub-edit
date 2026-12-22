@@ -6,8 +6,9 @@
 
 ## 22 Dec 2026 · Recording too big to upload? Split it in the hub
 
-The new [Video splitter](/video/) (in the Task menu) turns a big screen recording into parts under 1 GB, named for your task: `screen_recording_a_part1`, `screen_recording_a_part2`…
+The new [Video splitter](/video/) turns a big screen recording into parts that fit, named for your task: `screen_recording_a_part1`, `screen_recording_a_part2`… Find it on Home, or in the menu under **Task**.
 
+- **Your upload limit:** choose 500 MB, 1 GB, 2 GB or 5 GB. Not sure? Keep 1 GB.
 - **Same quality:** ready in seconds. Nothing is converted and nothing is cut out.
 - **Smaller file:** a lighter copy that uploads faster and stays readable. It takes a few minutes, in Chrome or Edge on a computer.
 - **Private:** it all happens on your device. The hub never receives your recording.
