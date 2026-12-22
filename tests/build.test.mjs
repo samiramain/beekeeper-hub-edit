@@ -305,7 +305,9 @@ test('the FAQ finds the right answer first for what CBs type, typos and all', ()
     ['gemini link', 'e-gemini-link'], ['Where can I find the Gemini agent link?', 'e-gemini-link'], ['gemni lnk', 'e-gemini-link'], ['GEMINI LINK', 'e-gemini-link'],
     ['muse link', 'e-muse-link-how'], ['how do i get the muse share link', 'e-muse-link-how'], ['how do i make the pdf', 'e-pdf-prompt'],
     ['how to reset agent gemini', 's-reset-agent-gemini'], ['can i retype turn 1', 'c-turn1-retype-dictate'], ['file naming', 'e-files-naming'],
-    ['detail of issues format', 'r-detail-format'], ['sent back again', 'k-sent-back-same-problem'], ['who do i ask', 's-where-to-ask']
+    ['detail of issues format', 'r-detail-format'], ['sent back again', 'k-sent-back-same-problem'], ['who do i ask', 's-where-to-ask'],
+    ['my video is too big to upload', 'e-upload-too-big'], ['how do i split my recording', 'e-upload-too-big'], ['compress video', 'e-upload-too-big'], ['recording too large', 'e-upload-too-big'], ['file over 1gb', 'e-upload-too-big'],
+    ['split recording', 'e-record-split-upload'], ['my phone split the recording', 'e-record-split-upload']
   ]) assert.equal(top(q), id, `"${q}" finds ${id} first`);
   const gem = FAQ.search('Gemini').items;
   /* "Model A" is Agent Gemini: the data file's synonyms say so. */
@@ -391,6 +393,16 @@ test('the artifacts note is on the task pages, in Troubleshooting and in Quick-S
   assert.equal(data.guides.role.steps[0].callout.text, NOTE, 'Play the user: what the task gives you');
   assert.ok(data.faq.entries.some((e) => e.id === 'a-required-artifacts-seeded' && e.html.includes('If they are seeded in the task, you must use the seeded ones')), 'Quick-Self Help');
   assert.ok(data.search.some((x) => x.r === 'troubleshooting' && x.a === 'artifacts'), 'Troubleshooting');
+});
+
+test('the Video splitter: in the Task menu, the search, the recording guide, both walkthroughs and Quick-Self Help', () => {
+  assert.ok(PAGE_IDS.includes('video') && data.search.some((x) => x.r === 'video'));
+  assert.equal(data.guides.record.steps.filter((s) => s.see && s.see.route === 'video').length, 1);
+  for (const [k, tr] of Object.entries(data.sim.tracks)) assert.match(JSON.stringify(tr), /href=\\"#video\\"/, k);
+  const e = data.faq.entries.find((x) => x.id === 'e-upload-too-big');
+  assert.equal(e.links[0].h, '#video');
+  /* It works on the CB's own device: no library, no address, nothing sent. A worker runs the engine's own text. */
+  for (const f of ['src/mp4.js', 'src/video.js']) assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), /https?:\/\/(?!www\.w3\.org)|\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\bimport\b/, f);
 });
 
 test('no em dashes anywhere in the hub\'s text', () => {

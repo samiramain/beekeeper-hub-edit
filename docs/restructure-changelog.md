@@ -128,6 +128,22 @@ Merged on 18 Dec: pull request #7 (troubleshooting-section-and-play-the-user) an
 - **Also in the task guide**: The task, step by step ends its "Run the conversations" step with the same flow chart (with All steps and One at a time): three columns on the CA and AU track, Agent Gemini and Muse only on the UK track.
 - **Taken from the pull request**: Muse's prompt is now "turn this full chat into a shareable page without changing anything" (it said "a shareable link"), and "If it doesn't make the page, send it again until it does".
 
+## From the team's pull request #9: the Video splitter
+
+Added on 22 Dec, from the idea in pull request #9 (Video Splitter & Compressor, by westrangeloops): a page in the Task menu that turns a recording too big to upload into parts that fit, named for the task. Built again for the hub, in its own colours.
+
+| What | Now |
+| --- | --- |
+| The way through | Choose the recording. If it already fits, the page says so and stops there. If not, it is split at once: say which model it is, save the parts, upload them in order. The file names follow the model. |
+| Same quality (first) | Each part is the recording's own bytes behind a small new header, so it takes seconds, in any browser, and uses no extra space until a part is saved. A 1.7 GB test recording was ready in about a second. |
+| Smaller file | At most 1080 pixels on the short side and 30 pictures a second. The sound is copied as it is. It needs Chrome or Edge on a computer; other browsers are told so. |
+| The check | Before the parts are offered, the page reads them back: every picture once, the times add up, the first and last picture of each part unchanged. |
+
+- **Changed from the pull request**: parts are cut by size, not by time. A recording that is quiet first and busy later came out as 14 MB and 1.71 GB from the pull request's equal-time split; here it is 872 MB and 854 MB. The model is asked, never assumed: the pull request starts on Agent Gemini, so a Muse recording could be saved under Agent Gemini's names. Every sound track stays (iPhone recordings can have two). No library: the pull request's adds about 780 KB to the page, and changes to the lock file and the deploy workflow.
+- **Kept from it**: everything on the CB's own device, the file names, the choice between the original and a smaller file, the number of parts, Save all to a folder.
+- **Linked from**: Record the conversation (the last step), the Screen Recording field in both walkthroughs, Quick-Self Help ("My recording is too big to upload. How do I split it?") and What's new.
+- **Quick-Self Help's search**: a sentence ending in "split" no longer counts as "split recording", so that search finds the right answer first.
+
 ## Phase 3: private usage counts and feedback
 
 Built and tested, and **on**. It goes through the team's Google Form (content/site.json → analytics: its public formResponse address and its one field), which only carries the hub's JSON into the private tracker sheet. There, the sheet's submit trigger (onHubFormSubmit) checks it and writes the rows.
@@ -144,8 +160,10 @@ Built and tested, and **on**. It goes through the team's Google Form (content/si
 - **Hive Tool** (a separate app) still says N/A for Agent Gemini's link; it needs the same update.
 - **The doc says "3 tracked time clocks" but lists four**: the hub shows all four, without the number. The doc's "Where do I pause the task?" explains how pausing works, not where, so the hub asks "How does pausing a task work?".
 - **The launch thread** still has no link.
+- **The 1 GB limit** comes from pull request #9; no guideline or other source gives an upload limit. To confirm with the QM team. If it is another number, change `limit` in `src/video.js` and the words "1 GB" on the page, in Quick-Self Help and in What's new.
+- **The Video splitter on real phones and in Safari and Firefox** has not been tried yet: it was tested in Chromium, with phone-style recordings and public iPhone samples.
 - **The team site still serves the doc's original dashboard screenshot** (media/platform/dashboard.png, from the Platform page update), with a QM's full name and work email. Merging this branch removes it from the site; it stays in the repository's history unless its owner removes it.
 
 ## Checked
 
-28 build tests (links, sections, the doc's names and order, moved addresses, the new wording, the artifacts note, no em dashes, the merged pieces in the hub's palette, the flow chart in the task guide, the one-way feedback config, no private addresses), 185 browser checks (every page on a computer and a phone, the menus, the phone sheet, Onboarding, the Troubleshooting pages and the flow chart, the task guide's flow chart, the Play the user game, Quick-Self Help and Ctrl+F, old addresses, usage counts and Send feedback sent, offline, failing and in the Claude version, with every request to Google answered by the tests), and 28 checks for the support and usage-count scripts (the form transport, onHubFormSubmit and enableHubIntake included).
+29 build tests (links, sections, the doc's names and order, moved addresses, the new wording, the artifacts note, no em dashes, the merged pieces in the hub's palette, the flow chart in the task guide, the one-way feedback config, no private addresses), 201 browser checks (every page on a computer and a phone, the menus, the phone sheet, Onboarding, the Troubleshooting pages and the flow chart, the task guide's flow chart, the Play the user game, the Video splitter with every file it saves, Quick-Self Help and Ctrl+F, old addresses, usage counts and Send feedback sent, offline, failing and in the Claude version, with every request to Google answered by the tests), 12 tests of the Video splitter's engine (every picture and sound of two small recordings, compared with what another program finds in them), and 28 checks for the support and usage-count scripts (the form transport, onHubFormSubmit and enableHubIntake included).

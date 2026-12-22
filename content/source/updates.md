@@ -4,6 +4,16 @@
   (day, short month, year, then a middle dot and the title). Write the details below it.
 -->
 
+## 22 Dec 2026 · Recording too big to upload? Split it in the hub
+
+The new [Video splitter](/video/) (in the Task menu) turns a big screen recording into parts under 1 GB, named for your task: `screen_recording_a_part1`, `screen_recording_a_part2`…
+
+- **Same quality:** ready in seconds. Nothing is converted and nothing is cut out.
+- **Smaller file:** a lighter copy that uploads faster and stays readable. It takes a few minutes, in Chrome or Edge on a computer.
+- **Private:** it all happens on your device. The hub never receives your recording.
+
+Upload every part, in order, in that model's **Screen Recording** field. A missing part makes the recording incomplete.
+
 ## 18 Dec 2026 · A clearer hub: Onboarding, Troubleshooting and menus
 
 The hub is easier to find your way around:
