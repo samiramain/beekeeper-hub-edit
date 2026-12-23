@@ -1,8 +1,8 @@
-/* Beekeeper Hub · Video splitter. A screen recording that is too big to upload becomes parts that fit, named the way
-   the guidelines ask (screen_recording_a_part1…).
+/* Beekeeper Hub · Video splitter. One big recording goes in; parts small enough for the task come out, each under the file
+   name its model needs (screen_recording_a_part1…). There are two ways:
      Same quality   takes a moment: each part is the recording's own bytes.
-     Smaller file   the browser makes a lighter copy first, then splits that if it still has to.
-   Everything happens on this device and nothing is uploaded. The work on the files themselves is in src/mp4.js. */
+     Smaller file   the browser makes a lighter copy first, then cuts that too if it has to.
+   The recording never leaves the device. The work on the files themselves is in src/mp4.js. */
 (function (root) {
   'use strict';
   const BH = root.BH, esc = BH.esc, I = BH.icon, D = BH.data, E = BH.mp4, P = BH.PAGES, doc = root.document, nav = root.navigator || {};
@@ -10,14 +10,15 @@
 
   /* limits: the upload limits to choose from, in MB. It starts on `usual`, then on the one chosen last.
      limit: the most one part may weigh for it, in bytes: just under it, however a computer counts.
-     small: what a smaller copy keeps. At this size the words on a phone's screen stay sharp. */
-  const cfg = BH.splitter = { limits: [500, 1000, 2000, 5000], usual: 1000, limit: 0, small: { short: 1080, fps: 30, rate: 4e6 } };
+     small: what a smaller copy keeps: its short side in pixels, its pictures a second, and the bits a second for a
+     picture of 1080 × 1920 (other sizes in step). The words on a phone's screen stay sharp. */
+  const cfg = BH.splitter = { limits: [500, 1000, 2000, 5000], usual: 1000, limit: 0, small: { side: 1080, fps: 30, bits: 3.5e6 } };
   let upTo = 0;
   const limitTo = (mb) => { upTo = cfg.limits.indexOf(mb) >= 0 ? mb : cfg.usual; cfg.limit = upTo * 0.99e6; };
   const label = (mb) => (mb < 1000 ? `${mb} MB` : `${mb / 1000} GB`), under = () => `under ${label(upTo)}`;
   limitTo(BH.state.pref.upTo);
   const MODELS = D.fixes.reset.models.map((m) => ({ id: m.letter.toLowerCase(), letter: m.letter, name: m.name, tone: m.tone }));
-  const CLAUDE = BH.variant === 'artifact', TMP = 'bh-video-', DAY = 864e5;
+  const CLAUDE = BH.variant === 'artifact', COPY = 'splitter-copy-', DAY = 864e5;
 
   /* The recording being split. It lives here, not in the page: the rest of the hub can be used meanwhile, and coming
      back shows it as it was. same and small are the two ways to save it: { movie, parts, min, ok }. */
@@ -28,23 +29,32 @@
   const model = () => MODELS.filter((m) => m.id === S.model)[0];
 
   /* ---------- words ---------- */
-  const size = (n) => (n >= 999.5e6 ? (n / 1e9).toFixed(2) + ' GB' : Math.max(0.1, n / 1e6).toFixed(n < 9.95e6 ? 1 : 0) + ' MB');
-  const time = (s) => { const t = Math.round(s), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
-  const wait = (s) => (!s ? 'Starting…' : s < 50 ? 'Less than a minute left.' : `About ${Math.round(s / 60) || 1} min left.`);
+  const size = (bytes) => {
+    const mb = bytes / 1e6;
+    if (mb >= 999.5) return `${(mb / 1000).toFixed(2)} GB`;
+    return `${mb < 9.95 ? Math.max(mb, 0.1).toFixed(1) : Math.round(mb)} MB`;
+  };
+  const two = (n) => (n < 10 ? '0' : '') + n;
+  const time = (s) => {
+    const sec = Math.round(s), min = (sec - sec % 60) / 60;
+    return (min < 60 ? [min, two(sec % 60)] : [(min - min % 60) / 60, two(min % 60), two(sec % 60)]).join(':');
+  };
+  const wait = (s) => (!s ? 'Getting ready…' : s < 50 ? 'Less than a minute left.' : `About ${Math.round(s / 60) || 1} min left.`);
   const many = (n) => (n === 1 ? 'one piece' : `${n} parts`);
-  const name = (k, n, type) => `screen_recording_${S.model}${n > 1 ? '_part' + (k + 1) : ''}.${type}`;
+  /* The names the guidelines ask for. One piece has no part number. */
+  const name = (k, n, type) => ['screen_recording', S.model, ...(n > 1 ? [`part${k + 1}`] : [])].join('_') + '.' + type;
   const say = (t) => { const el = here() && BH.$('#vs-say', host); if (el) el.textContent = t; };
   const SAY = {
     'not-video': ['This isn’t an MP4 or MOV video', 'Choose the recording itself: the video file your phone saved.'],
     'cut-short': ['This file isn’t complete', 'Its end is missing, so it wouldn’t play either. Usually the copy from the phone stopped halfway. Copy the recording again, then choose it here.'],
     'no-picture': ['There’s only sound in this file', 'Choose the screen recording itself.'],
-    gone: ['This file can’t be read any more', 'It may have been moved or renamed, or it is still downloading. Choose it again.'],
+    gone: ['The hub can’t open this file any more', 'It may have been moved or renamed, or it is still downloading. Choose it again.'],
     odd: ['This video can’t be split here', 'It’s stored in an unusual way, which often means another app changed it. Choose the file exactly as your phone saved it. Still stuck? Ask a QM in the War Room.']
   };
   /* Why there is no smaller copy, and what to do. The last words are for a recording that "Same quality" can split. */
   const CANT = {
-    tools: ['This browser can’t make videos smaller', 'Open the hub in Chrome or Edge on a computer.', ' Or use “Same quality”: it works here.'],
-    picture: ['This browser can’t read this kind of video', 'Another computer, with Chrome or Edge, may be able to.', ' Or use “Same quality”: it works here.'],
+    tools: ['Making it smaller needs Chrome or Edge', 'Open the hub there, on a computer.', ' Or use “Same quality”: it works here.'],
+    picture: ['It can’t be made smaller on this device', 'Another computer, with Chrome or Edge, may be able to do it.', ' Or use “Same quality”: it works here.'],
     space: ['There isn’t enough room on this device', 'Free some space, then try again.', ' Or use “Same quality”: it needs room only for the parts you save.'],
     broke: ['It stopped before the end', 'Keep the hub open and on screen while it works, then try again.', ' Or use “Same quality”: it works here.']
   };
@@ -117,22 +127,27 @@
     if (s.url) setTimeout(() => URL.revokeObjectURL(s.url), 6e4);
     if (s.small && s.small.movie.name) setTimeout(() => toss(s.small.movie.name), s.small.parts.some((p) => p.saved) ? 6e5 : 0);
   }
-  const toss = (n) => { try { nav.storage.getDirectory().then((d) => d.removeEntry(n)).catch(() => {}); } catch (e) { /* nothing kept here */ } };
-  /* Smaller copies left behind by a closed tab go after a day. */
+  const toss = (id) => { try { nav.storage.getDirectory().then((store) => store.removeEntry(id)).catch(() => null); } catch (e) { /* this browser keeps no copies */ } };
+  /* A closed tab can leave its smaller copy behind. Each one is named for the moment it was made: after a day it goes. */
   async function sweep() {
-    try { const d = await nav.storage.getDirectory(); for await (const n of d.keys()) if (n.indexOf(TMP) === 0 && Date.now() - n.slice(TMP.length) > DAY) d.removeEntry(n).catch(() => {}); } catch (e) { /* nothing kept here */ }
+    try {
+      const store = await nav.storage.getDirectory(), old = [];
+      for await (const id of store.keys()) if (id.startsWith(COPY) && Date.now() - Number(id.slice(COPY.length)) > DAY) old.push(id);
+      old.forEach(toss);
+    } catch (e) { /* this browser keeps no copies */ }
   }
 
   /* The smaller copy, in a worker, so the page stays quick. Where a page may not start one, in the page. */
   function shrink() {
-    const s = S, o = { ...cfg.small, name: TMP + Date.now() }, t0 = Date.now();
+    const s = S, o = { ...cfg.small, name: COPY + Date.now() }, t0 = Date.now();
     let quit = () => {};
     const job = s.job = { p: 0, left: 0, end() { s.job = null; quit(); awake(false); toss(o.name); } };
     const step = (p) => {
       if (s.job !== job) return;
-      const t = (Date.now() - t0) / 1000;
-      job.p = p; job.left = t > 3 && p > 0.01 ? t * (1 - p) / p : 0;
-      tick();
+      /* What is left follows from how long the work took so far. The first moments say too little. */
+      const spent = (Date.now() - t0) / 1000;
+      job.p = p; job.left = p < 0.02 ? 0 : spent / p - spent;
+      gauge();
     };
     const fail = (code) => { if (s.job !== job) return; job.end(); s.why = CANT[code] ? code : 'broke'; if (S === s) { steps(); say(CANT[s.why][0]); } };
     const done = async (m) => {
@@ -164,13 +179,20 @@
   }
   /* It is ready, and the CB is on another page of the hub: a bee says so, and leads back. */
   function ready() {
-    const el = BH.h(`<a class="vs-ready" href="#video" role="status">${BH.art.bee()}<span><b>Your smaller recording is ready</b><small>Open the Video splitter to save it</small></span>${I('arrow', 18)}</a>`), gone = () => { root.removeEventListener('hashchange', gone); el.remove(); };
+    const el = BH.h(`<a class="vs-ready" href="#splitter" role="status">${BH.art.bee()}<span><b>Your smaller recording is ready</b><small>Open the Video splitter to save it</small></span>${I('arrow', 18)}</a>`), gone = () => { root.removeEventListener('hashchange', gone); el.remove(); };
     doc.body.appendChild(el);
     root.addEventListener('hashchange', gone);
   }
   /* Phones switch off their screen, and stop the page with it: not while it works. */
-  let lock = null;
-  async function awake(on) { try { if (on) lock = await nav.wakeLock.request('screen'); else if (lock) { lock.release(); lock = null; } } catch (e) { lock = null; } }
+  let glow = null, working = false;
+  async function awake(on) {
+    working = on;
+    if (glow) { glow.release().catch(() => null); glow = null; }
+    if (!on || !nav.wakeLock) return;
+    let held = null;
+    try { held = await nav.wakeLock.request('screen'); } catch (e) { /* it may go dark: the work goes on when the page is back */ }
+    if (held && working && !glow) glow = held; else if (held) held.release().catch(() => null);
+  }
 
   /* A strip of pictures from the recording, so the cuts are easy to picture. Only for looks: where the browser can't play
      this kind of video, the honeycomb under it stays. */
@@ -210,7 +232,7 @@
     s.film.list.forEach((c, k) => { if (c && c.parentNode !== box.children[k]) box.children[k].appendChild(c); });
   }
 
-  /* ---------- drawing ---------- */
+  /* ---------- what it looks like ---------- */
   const no = (k) => `<span class="fx-n sm">${k}</span>`;
   const callout = (kind, [title, text]) => `<div class="callout ${kind}" role="${kind === 'err' ? 'alert' : 'note'}"><h3>${esc(title)}</h3><p>${esc(text)}</p></div>`;
   /* The button someone just pressed keeps the keyboard's place when its section is drawn again. */
@@ -241,7 +263,7 @@
   const empty = () => {
     const m = model();
     return `${S.err ? callout('err', SAY[S.err]) : ''}
-      <label class="vs-drop${S.opening ? ' busy' : ''}"><input class="sr-only" type="file" accept="video/*,.mp4,.mov,.m4v" data-vs-file aria-label="Choose your screen recording, an MP4 or MOV video"${S.opening ? ' disabled' : ''}>
+      <label class="vs-drop${S.opening ? ' busy' : ''}"><input class="sr-only" type="file" accept=".mp4,.mov,.m4v,video/*" data-vs-file aria-label="Choose your screen recording, an MP4 or MOV video"${S.opening ? ' disabled' : ''}>
         ${art()}
         <b>${S.opening ? 'Opening the recording…' : m ? `Now the ${esc(m.name)} recording` : 'Choose your screen recording'}</b>
         <span class="vs-sub">The MP4 or MOV video from your phone, any size.</span>
@@ -272,16 +294,16 @@
     const x = now(), parts = (x && x.parts) || [], n = parts.length, end = S.movie.end, big = S.file.size > cfg.limit, light = S.can && S.can.why !== 'small';
     const other = BH.$('[data-vs="other"]', host); if (other) other.hidden = !!S.job;
     if (!S.go) {
-      el.innerHTML = `<div class="vs-fits">${BH.art.bee()}<div><b>It already fits. Upload it as it is.</b><p>${size(S.file.size)} is ${under()}, so there’s nothing to do here. If the upload still won’t go through, split it or make it smaller.</p><div class="row"><button type="button" class="btn sm" data-vs="split">${I('cut', 16)} Split it anyway</button>${light ? `<button type="button" class="btn sm" data-vs="lighter">${I('jar', 16)} Make it smaller</button>` : ''}</div></div></div>`;
+      el.innerHTML = `<div class="vs-fits">${BH.art.bee()}<div><b>It already fits. Upload it as it is.</b><p>${size(S.file.size)} is ${under()}, so there’s nothing to do here. If the upload still won’t go through, split it or make it smaller.</p><div class="row"><button type="button" class="btn sm" data-vs="split">${I('scissors', 16)} Split it anyway</button>${light ? `<button type="button" class="btn sm" data-vs="lighter">${I('jar', 16)} Make it smaller</button>` : ''}</div></div></div>`;
     } else {
       const chip = (tone, icon, t) => `<span class="chip ${tone}">${I(icon, 14)} ${t}</span>`, all = parts.reduce((a, p) => a + p.size, 0);
       el.innerHTML = S.mode === 'small' && S.small ? `${chip('vs-good', 'ok', `${size(S.file.size)} → ${size(all)}`)}<span>The smaller copy is <b>${many(n)}</b>${n > 1 ? ', each' : ','} ${under()}.</span>`
-        : `${big ? chip('amber', 'cut', 'Too big for one upload') : chip('vs-good', 'ok', 'Fits in one upload')}<span>${n > 1 ? `${big ? 'It splits' : 'Split'} into <b>${n} parts</b>${big ? `, each ${under()}` : ''}.` : n ? 'In one piece, it’s your own file: upload it as it is.' : S.mode === 'same' ? 'It can’t be cut small enough as it is. Make it smaller instead.' : S.can && S.can.ok ? `A smaller copy would be about <b>${size(S.can.bytes)}</b>.` : 'A smaller copy can’t be made in this browser.'}</span>`;
+        : `${big ? chip('amber', 'scissors', 'Too big for one upload') : chip('vs-good', 'ok', 'Fits in one upload')}<span>${n > 1 ? `${big ? 'It splits' : 'Split'} into <b>${n} parts</b>${big ? `, each ${under()}` : ''}.` : n ? 'In one piece, it’s your own file: upload it as it is.' : S.mode === 'same' ? 'It can’t be cut small enough as it is. Make it smaller instead.' : S.can && S.can.ok ? `A smaller copy would be about <b>${size(S.can.bytes)}</b>.` : 'A smaller copy can’t be made in this browser.'}</span>`;
     }
     const box = BH.$('.vs-cuts', host), marks = BH.$('.vs-marks', host), on = S.go && n > 1, room = marks.clientWidth / 100;
     const close = parts.some((p, k) => k && k < n - 1 && (p.to - p.from) / end * 100 * room < 40);
     box.className = 'vs-cuts' + (anim ? ' anim' : '') + (n > 7 || close ? ' tight' : '');
-    box.innerHTML = on ? parts.slice(1).map((p) => { const at = p.from / end; return `<span class="vs-cut" style="--x:${(at * 100).toFixed(2)}%;--d:${Math.round(at * 1000)}ms"><i>${I('cut', 16)}</i></span>`; }).join('') + (anim ? `<span class="vs-fly">${BH.art.bee()}</span>` : '') : '';
+    box.innerHTML = on ? parts.slice(1).map((p) => { const at = p.from / end; return `<span class="vs-cut" style="--x:${(at * 100).toFixed(2)}%;--d:${Math.round(at * 1000)}ms"><i>${I('scissors', 16)}</i></span>`; }).join('') + (anim ? `<span class="vs-fly">${BH.art.bee()}</span>` : '') : '';
     marks.innerHTML = on ? parts.map((p, k) => { const w = (p.to - p.from) / end * 100; return `<span style="left:${(p.from / end * 100).toFixed(2)}%;width:${w.toFixed(2)}%">${w * room > 100 ? `Part ${k + 1} · ${time(p.to - p.from)}` : w * room > 46 ? `Part ${k + 1}` : w * room > 14 ? k + 1 : ''}</span>`; }).join('') : `<span style="left:0;width:50%;text-align:left">0:00</span><span style="left:50%;width:50%;text-align:right">${time(end)}</span>`;
   }
 
@@ -299,22 +321,22 @@
       <div class="vs-pa"><button type="button" class="btn ghost" data-vs="play:${k}" aria-expanded="false" aria-label="Play ${label}">${I('play', 18)} <span>Play</span></button>${CLAUDE ? `<button type="button" class="${cls}" data-vs="save:${k}" aria-label="Download ${label}">${inner}</button>` : `<a class="${cls}" href="${p.url}" download="${esc(f)}" data-vs="save:${k}" aria-label="Download ${label}">${inner}</a>`}</div>
     </li>`;
   };
-  const folder = () => !CLAUDE && typeof root.showDirectoryPicker === 'function' && root.self === root.top;
+  const EVERY = 'Save every part to a folder', folder = () => !CLAUDE && typeof root.showDirectoryPicker === 'function' && root.self === root.top;
 
   function save() {
     const x = now(), can = S.can, n = x && x.parts ? x.parts.length : 0, light = can && can.why !== 'small', job = S.job;
     const seg = light ? `<div class="seg" role="group" aria-label="How to save it"><button type="button" data-vs="mode:same" aria-pressed="${S.mode === 'same'}"${S.same.parts ? '' : ' disabled'}>Same quality</button><button type="button" data-vs="mode:small" aria-pressed="${S.mode === 'small'}">Smaller file${S.small ? I('ok', 15) : ''}<span class="vs-sp"></span></button></div>` : '';
-    const count = n ? `<div class="vs-count" role="group" aria-label="Number of parts"><span>Parts</span><button type="button" data-vs="less" aria-label="One part fewer"${n <= x.min ? ` disabled title="${n > 1 ? `${n} is the fewest that keeps each part ${under()}` : 'It’s in one piece'}"` : ''}>−</button><b aria-live="polite">${n}</b><button type="button" data-vs="more" aria-label="One part more"${x.full ? ' disabled' : ''}>+</button></div>` : '';
+    const count = n ? `<div class="vs-count" role="group" aria-label="How many parts"><span>Parts</span><button type="button" data-vs="less" aria-label="One part fewer"${n <= x.min ? ` disabled title="${n > 1 ? `${n} is the fewest that keeps each part ${under()}` : 'It’s in one piece'}"` : ''}>−</button><b aria-live="polite">${n}</b><button type="button" data-vs="more" aria-label="One part more"${x.full ? ' disabled' : ''}>+</button></div>` : '';
     let body = '';
     if (S.mode === 'small' && !S.small) {
       const stop = S.why || (can && !can.ok ? can.why : '');
       body = job ? `<div class="vs-work"><div class="prog"><div class="barw"><div class="bar" role="progressbar" aria-label="Making the smaller copy" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="bar-bee">${BH.art.bee()}</span></div><span class="vs-pc"></span></div>
-          <div class="vs-wf"><p><b class="vs-left"></b> Keep the hub open and your screen on. You can use its other pages meanwhile.</p><button type="button" class="btn sm" data-vs="stop">${I('x', 16)} Cancel</button></div></div>`
+          <div class="vs-wf"><p><b class="vs-left"></b> Leave the hub open, and don’t switch your screen off. You can use its other pages meanwhile.</p><button type="button" class="btn sm" data-vs="stop">${I('x', 16)} Stop</button></div></div>`
         : `${stop ? callout(stop === 'broke' || stop === 'space' ? 'err' : 'warn', cant(stop)) : ''}${can && can.ok ? `<div class="vs-offer"><span class="vs-jar" style="--lv:${full(can.bytes)}" aria-hidden="true"><i></i></span><div><b>About ${size(can.bytes)} instead of ${size(S.file.size)}</b><p>A lighter copy uploads faster. The words stay readable and the sound isn’t touched. Making it takes a few minutes, here on your device.</p></div><button type="button" class="btn pri" data-vs="shrink">${I('jar', 18)} ${S.why ? 'Try again' : 'Make it smaller'}</button></div>` : ''}`;
     } else if (!x.ok) body = callout('err', ['The parts didn’t add up', 'So they aren’t offered here. Choose the recording again. If it happens twice, ask a QM in the War Room.']);
     else if (n === 1 && S.mode === 'same') body = `<p class="vs-own">${I('ok', 18)}<span>In one piece, it’s the file you already have. Press + to split it.</span></p>`;
     else body = `<ol class="vs-parts">${x.parts.map((p, k) => item(p, k, n)).join('')}</ol>
-      <div class="vs-foot"><p class="vs-ok">${I('ok', 17)}<span>Checked: ${n > 1 ? 'the parts add up to' : 'it has'} the whole recording, ${time(x.movie.end)}, with nothing missing.</span></p>${n > 1 && folder() && !x.parts.every((p) => p.saved) ? `<button type="button" class="btn" data-vs="all">${I('folder', 18)} <span>Save all to a folder</span></button>` : ''}</div>
+      <div class="vs-foot"><p class="vs-ok">${I('ok', 17)}<span>Checked: ${n > 1 ? 'the parts add up to' : 'it has'} the whole recording, ${time(x.movie.end)}, with nothing missing.</span></p>${n > 1 && folder() && !x.parts.every((p) => p.saved) ? `<button type="button" class="btn" data-vs="all">${I('folder', 18)} <span>${EVERY}</span></button>` : ''}</div>
       <p class="vs-note" id="vs-saved" role="status"${x.where ? '' : ' hidden'}>${x.where ? `They’re in a new folder, <b>${esc(x.where)}</b>, inside the one you chose.` : ''}</p>`;
     return `<h2 class="sec-h vs-h">${no(3)} ${n > 1 ? 'Save the parts' : n && S.mode === 'same' ? 'Nothing to save' : 'Save it'}</h2>${seg || count ? `<div class="vs-opts">${seg}${count}</div>` : ''}${body}`;
   }
@@ -339,7 +361,7 @@
     if (el) el.classList.toggle('anim', !!anim);
     put('vs-upload', list ? upload() : '');
     put('vs-again', list ? again() : '');
-    if (S.job) tick();
+    if (S.job) gauge();
   }
   function paint(anim) {
     if (!here()) return;
@@ -347,8 +369,8 @@
     BH.$('#how', host).hidden = !!S.movie;
     if (S.movie) { slots(S); steps(anim); } else ['vs-model', 'vs-save', 'vs-upload', 'vs-again'].forEach((id) => put(id, ''));
   }
-  /* Progress, without drawing the step again. */
-  function tick() {
+  /* How far the smaller copy is, without drawing the step again. */
+  function gauge() {
     const j = S.job, w = here() && j && BH.$('.vs-work', host), p = j ? Math.floor(j.p * 100) : 0, sp = here() && BH.$('.vs-sp', host);
     titled();
     if (sp) sp.textContent = j ? ` · ${p}%` : '';
@@ -358,7 +380,7 @@
     BH.$('.vs-pc', w).textContent = p + '%'; BH.$('.vs-left', w).textContent = wait(j.left);
   }
   /* The browser tab shows how far it is, for someone waiting in another one. */
-  const titled = () => { if (here()) doc.title = `${S.job ? Math.floor(S.job.p * 100) + '% · ' : ''}${P.video.title} · Beekeeper Hub`; };
+  const titled = () => { if (here()) doc.title = `${S.job ? Math.floor(S.job.p * 100) + '% · ' : ''}${P.splitter.title} · Beekeeper Hub`; };
 
   /* ---------- pressing things ---------- */
   function saved(k) {
@@ -415,7 +437,7 @@
       x.parts.forEach((p, k) => { if (k < n - 1) p.saved = true; });
       saved(n - 1);
     } catch (e) {
-      btn.disabled = false; label.textContent = 'Save all to a folder';
+      btn.disabled = false; label.textContent = EVERY;
       note('That didn’t work. The disk may be full, or the folder is protected. Try another folder, or download the parts one by one.');
     }
   }
@@ -487,16 +509,16 @@
   root.addEventListener('beforeunload', (e) => { if (S.job || (S.small && S.small.parts.some((p) => !p.saved) && S.mode === 'small')) { e.preventDefault(); e.returnValue = ''; } });
   setTimeout(sweep, 4000);
 
-  P.video = {
-    title: 'Video splitter', nav: 'Video splitter', group: 'task', icon: 'cut',
-    summary: 'Recording too big to upload? Split it into parts that fit, named for your task. Nothing is cut out, and nothing leaves your device.',
+  P.splitter = {
+    title: 'Video splitter', nav: 'Video splitter', group: 'task', icon: 'scissors',
+    summary: 'Cuts a big screen recording into parts your task accepts, with the right file names. Every second stays in, and it all happens on your own device.',
     render(el) {
       host = el;
-      const flow = [['record', 'Choose the recording', 'The video from your phone'], ['users', 'Say which model', 'It names the files for you'], ['cut', 'Save the parts', 'Each one small enough'], ['up', 'Upload every part', 'In order, in that model’s slot']];
+      const flow = [['folder', 'Open the recording', 'MP4 or MOV, any size'], ['chat', 'Pick its model', 'Agent Gemini, Muse or Dots'], ['jar', 'Save the parts', 'One jar, one part, already named'], ['up', 'Add them to your task', 'Part 1 first, none left out']];
       el.innerHTML = `<header class="ph"><span class="ph-ic">${I(this.icon, 28)}</span><div><h1>${esc(this.title)}</h1><p>${esc(this.summary)}</p></div></header>
         <p class="sr-only" id="vs-say" role="status"></p>
         <section id="vs-rec"></section><section id="vs-model" hidden></section><section id="vs-save" hidden></section><section id="vs-upload" hidden></section><section id="vs-again" hidden></section>
-        <section id="how"><h2 class="sec-h">How it works</h2><div class="fx-flow vs-flow reveal">${flow.map(([ic, t, s], i) => `${i ? `<span class="fx-arr" aria-hidden="true">${I('arrow', 20)}</span>` : ''}<div class="fx-fstep"><span class="fx-fic">${I(ic, 26)}</span><b>${esc(t)}</b><small>${esc(s)}</small></div>`).join('')}</div></section>
+        <section id="how"><h2 class="sec-h">The four steps</h2><div class="fx-flow vs-flow reveal">${flow.map(([ic, t, s], i) => `${i ? `<span class="fx-arr" aria-hidden="true">${I('arrow', 20)}</span>` : ''}<div class="fx-fstep"><span class="fx-fic">${I(ic, 26)}</span><b>${esc(t)}</b><small>${esc(s)}</small></div>`).join('')}</div></section>
         <section id="good-to-know"><h2 class="sec-h">Good to know</h2><div class="ob-qa">${GOOD.map(([id, q, a], i) => `<details class="ob-q reveal" id="${id}" style="--i:${i}"><summary><span class="ob-qic">${I('help', 19)}</span><span class="ob-qq">${esc(q)}</span><span class="ob-qchev">${I('chev', 16)}</span></summary><div class="ob-qa-a"><p>${esc(a)}</p></div></details>`).join('')}</div></section>`;
       paint();
       if (S.movie && !S.film) root.requestAnimationFrame(() => film(S));

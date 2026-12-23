@@ -594,19 +594,19 @@ const isMedia = (t) => /Failed to load resource/.test(t);
   }
 
   /* The Video splitter, with two tiny recordings (tests/media): a big file is one over `limit`, which is lowered here.
-     What is in the parts is checked in tests/video.test.mjs; this is the page, and the files a CB ends up with. */
+     What is in the parts is checked in tests/splitter.test.mjs; this is the page, and the files a CB ends up with. */
   {
     const from = posted.length, clip = (n) => path.resolve(__dirname, 'media', n), bytes = require('fs').statSync(clip('phone.mp4')).size;
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
     const pv = await ctx.newPage();
     pv.on('pageerror', (e) => errs.push('video splitter: ' + e.message));
     pv.on('dialog', (d) => d.accept().catch(() => {}));
-    const url = 'file://' + path.resolve(__dirname, '../dist/index.html') + '#video';
+    const url = 'file://' + path.resolve(__dirname, '../dist/index.html') + '#splitter';
     const words = (sel) => pv.evaluate((q) => { const el = document.querySelector(q); return el && !el.hidden ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, sel);
     const names = () => pv.locator('.vs-part code').allTextContents();
     await pv.goto(url); await pv.waitForTimeout(400);
     ok(await pv.locator('.vs-drop').count() === 1 && await pv.locator('.vs-flow .fx-fstep').count() === 4 && await pv.locator('.vs-part').count() === 0
-      && await pv.locator('nav [href="#video"]').count() >= 1, 'Video splitter: in the Task menu; the box, four steps, no parts yet');
+      && await pv.locator('nav [href="#splitter"]').count() >= 1, 'Video splitter: in the Task menu; the box, four steps, no parts yet');
 
     await pv.setInputFiles('[data-vs-file]', path.resolve(__dirname, 'build.test.mjs')); await pv.waitForSelector('.callout.err');
     ok(/isn’t an MP4 or MOV video/.test(await words('.callout.err')) && await pv.locator('.vs-drop').count() === 1, 'Video splitter: another kind of file is refused in plain words, and the box stays');
@@ -616,7 +616,7 @@ const isMedia = (t) => /Failed to load resource/.test(t);
     await pv.click('[data-vs="split"]'); await pv.waitForTimeout(200);
     ok(/Which model did you record/.test(await words('#vs-model')) && await pv.locator('.vs-model[aria-pressed="true"]').count() === 0 && !(await words('#vs-save')), 'Video splitter: Split it anyway asks for the model first, and guesses none');
 
-    await pv.evaluate((n) => { BH.splitter.limit = n; Object.assign(BH.splitter.small, { short: 120, fps: 10, rate: 2e4 }); }, bytes * 0.7);
+    await pv.evaluate((n) => { BH.splitter.limit = n; Object.assign(BH.splitter.small, { side: 120, fps: 10, bits: 1.6e5 }); }, bytes * 0.7);
     await pv.click('[data-vs="other"]'); await pv.setInputFiles('[data-vs-file]', clip('phone.mp4')); await pv.waitForSelector('.vs-file');
     ok(/Too big for one upload/.test(await words('.vs-verdict')) && /2 parts/.test(await words('.vs-verdict')) && await pv.locator('.vs-cut').count() === 1, 'Video splitter: too big, so it splits by itself and shows where it cuts');
     await pv.click('[data-vs="model:b"]'); await pv.waitForTimeout(200);
@@ -641,7 +641,7 @@ const isMedia = (t) => /Failed to load resource/.test(t);
 
     await pv.click('[data-vs="more"]'); await pv.waitForFunction(() => document.querySelectorAll('.vs-part').length === 3);
     ok(await pv.evaluate(() => document.activeElement.getAttribute('data-vs')) === 'more' && /each under 1 GB/.test(await words('.vs-verdict')), 'Video splitter: + makes one part more, and the keyboard stays on it');
-    await pv.evaluate(() => { location.hash = 'record'; }); await pv.waitForTimeout(200); await pv.evaluate(() => { location.hash = 'video'; }); await pv.waitForTimeout(300);
+    await pv.evaluate(() => { location.hash = 'record'; }); await pv.waitForTimeout(200); await pv.evaluate(() => { location.hash = 'splitter'; }); await pv.waitForTimeout(300);
     ok(await pv.locator('.vs-part').count() === 3 && (await names())[2] === 'screen_recording_c_part3.mp4', 'Video splitter: another page and back, and everything is still there');
 
     await pv.click('[data-vs="mode:small"]'); await pv.waitForTimeout(200);
@@ -649,7 +649,7 @@ const isMedia = (t) => /Failed to load resource/.test(t);
       await pv.click('[data-vs="shrink"]'); await pv.waitForSelector('.vs-part, #vs-save .callout', { timeout: 60000 });
       const [d] = await Promise.all([pv.waitForEvent('download'), pv.click('[data-vs="save:0"]')]), small = require('fs').statSync(await d.path()).size;
       ok(d.suggestedFilename() === 'screen_recording_c.mp4' && small < bytes * 0.8 && /it has the whole recording, 0:12/.test(await words('.vs-ok')), 'Video splitter: Smaller file makes one lighter copy of the whole recording', { bytes, small });
-    } else ok(/can’t make videos smaller|can’t read this kind of video/.test(await words('#vs-save')), 'Video splitter: a browser that can\'t make videos smaller says so', await words('#vs-save'));
+    } else ok(/needs Chrome or Edge|can’t be made smaller on this device/.test(await words('#vs-save')), 'Video splitter: a browser that can\'t make videos smaller says so', await words('#vs-save'));
 
     await pv.evaluate((n) => { BH.splitter.limit = n; }, 60000);
     await pv.click('[data-vs="next:a"]').catch(() => {}); await pv.waitForTimeout(200);
@@ -666,7 +666,7 @@ const isMedia = (t) => /Failed to load resource/.test(t);
 
   /* The upload limit is the CB's to choose. Small stand-ins for the real limits, so a small recording will do. */
   {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }), pl = await ctx.newPage(), url = 'file://' + path.resolve(__dirname, '../dist/index.html') + '#video';
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }), pl = await ctx.newPage(), url = 'file://' + path.resolve(__dirname, '../dist/index.html') + '#splitter';
     pl.on('pageerror', (e) => errs.push('upload limit: ' + e.message)); pl.on('dialog', (d) => d.accept().catch(() => {}));
     const words = (sel) => pl.evaluate((q) => { const el = document.querySelector(q); return el && !el.hidden ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, sel), on = () => pl.locator('.vs-limit [aria-pressed="true"]').allTextContents();
     const parts = () => pl.evaluate(async () => { const o = []; for (const a of document.querySelectorAll('[data-vs^="save:"]')) o.push((await (await fetch(a.href)).blob()).size); return o; });
@@ -674,7 +674,7 @@ const isMedia = (t) => /Failed to load resource/.test(t);
     const four = await pl.locator('.vs-limit button').allTextContents(), first = await on(), real = await pl.evaluate(() => BH.splitter.limit);
     ok(four.join() === '500 MB,1 GB,2 GB,5 GB' && first.join() === '1 GB' && real === 0.99e9 && /Keep 1 GB/.test(await words('.vs-limit')), 'Upload limit: four to choose from before anything else, starting on 1 GB', { four, first, real });
 
-    await pl.evaluate(() => { const S = BH.splitter, tiny = window.tiny = { 500: 70000, 1000: 110000, 2000: 200000, 5000: 400000 }; let v = tiny[1000]; Object.defineProperty(S, 'limit', { get: () => v, set: (x) => { v = tiny[Math.round(x / 0.99e6)] || x; } }); Object.assign(S.small, { short: 120, fps: 10, rate: 2e4 }); });
+    await pl.evaluate(() => { const S = BH.splitter, tiny = window.tiny = { 500: 70000, 1000: 110000, 2000: 200000, 5000: 400000 }; let v = tiny[1000]; Object.defineProperty(S, 'limit', { get: () => v, set: (x) => { v = tiny[Math.round(x / 0.99e6)] || x; } }); Object.assign(S.small, { side: 120, fps: 10, bits: 1.6e5 }); });
     await pl.setInputFiles('[data-vs-file]', path.resolve(__dirname, 'media/phone.mp4')); await pl.waitForSelector('.vs-file'); await pl.click('[data-vs="model:b"]'); await pl.waitForTimeout(200);
     const at1 = { says: await words('.vs-verdict'), parts: await parts() };
     await pl.click('[data-vs="limit:500"]'); await pl.waitForFunction(() => /under 500 MB/.test(document.querySelector('.vs-verdict').textContent));
@@ -771,15 +771,15 @@ const isMedia = (t) => /Failed to load resource/.test(t);
     const url = 'file://' + path.resolve(__dirname, '../dist/index.html'), out = [];
     for (const width of [1280, 1024, 700]) {
       const ctx = await b.newContext({ viewport: { width, height: 800 } }), pw = await ctx.newPage(); await pw.goto(url); await pw.waitForTimeout(400);
-      out.push(await pw.evaluate(() => { const a = document.querySelector('.top-links a[href="#video"]'), r = a.getBoundingClientRect(), t = a.querySelector('span'), q = document.querySelector('.top-search').getBoundingClientRect(), h = document.querySelector('.h-cta .h-hive').nextElementSibling; return { width: innerWidth, words: t.offsetWidth > 0, name: a.getAttribute('aria-label'), big: r.height >= 40 && r.width >= 40, inside: r.left > q.right && r.right <= innerWidth, search: Math.round(q.width), home: h && h.getAttribute('href') + ' ' + h.querySelector('span:not(.h-hive-ic)').textContent, sideways: document.documentElement.scrollWidth - innerWidth }; }));
+      out.push(await pw.evaluate(() => { const a = document.querySelector('.top-links a[href="#splitter"]'), r = a.getBoundingClientRect(), t = a.querySelector('span'), q = document.querySelector('.top-search').getBoundingClientRect(), h = document.querySelector('.h-cta .h-hive').nextElementSibling; return { width: innerWidth, words: t.offsetWidth > 0, name: a.getAttribute('aria-label'), big: r.height >= 40 && r.width >= 40, inside: r.left > q.right && r.right <= innerWidth, search: Math.round(q.width), home: h && h.getAttribute('href') + ' ' + h.querySelector('span:not(.h-hive-ic)').textContent, sideways: document.documentElement.scrollWidth - innerWidth }; }));
       await ctx.close();
     }
-    ok(out.every((x) => x.name === 'Video splitter' && x.big && x.inside && x.search >= 160 && x.sideways <= 0 && x.home === '#video Video splitter') && out[0].words && out[1].words && !out[2].words, 'Video splitter: in the top bar (its icon alone on a small tablet), and on Home right after Hive Tool', out);
+    ok(out.every((x) => x.name === 'Video splitter' && x.big && x.inside && x.search >= 160 && x.sideways <= 0 && x.home === '#splitter Video splitter') && out[0].words && out[1].words && !out[2].words, 'Video splitter: in the top bar (its icon alone on a small tablet), and on Home right after Hive Tool', out);
     const ctx = await b.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }), pw = await ctx.newPage(); await pw.goto(url); await pw.waitForTimeout(400);
     await pw.click('#tabs button'); await pw.waitForSelector('.menu-sheet[open]'); await pw.waitForTimeout(400);
     const quick = await pw.evaluate(() => [...document.querySelectorAll('.ms-quick .btn')].map((a) => { const r = a.getBoundingClientRect(); return [a.textContent.trim(), Math.round(r.height), a.scrollWidth <= a.clientWidth && r.left >= 0 && r.right <= innerWidth]; }));
-    await pw.click('.ms-quick a[href="#video"]'); await pw.waitForTimeout(500);
-    ok(quick.some((x) => x[0] === 'Video splitter') && quick.every((x) => x[1] >= 40 && x[2]) && await pw.evaluate(() => location.hash) === '#video' && await pw.locator('.menu-sheet[open]').count() === 0, 'Video splitter: a button in the phone\'s menu opens it and the menu closes', quick);
+    await pw.click('.ms-quick a[href="#splitter"]'); await pw.waitForTimeout(500);
+    ok(quick.some((x) => x[0] === 'Video splitter') && quick.every((x) => x[1] >= 40 && x[2]) && await pw.evaluate(() => location.hash) === '#splitter' && await pw.locator('.menu-sheet[open]').count() === 0, 'Video splitter: a button in the phone\'s menu opens it and the menu closes', quick);
     await ctx.close();
   }
 
@@ -792,7 +792,7 @@ const isMedia = (t) => /Failed to load resource/.test(t);
       window.saved = []; window.answer = '';
       window.claude = { use: async (n) => (n === 'downloads' && window.answer !== 'off' ? { save: async ({ filename, data }) => { if (window.answer) throw Object.assign(new Error('no'), { code: window.answer }); window.saved.push([filename, data instanceof Blob, data.size]); return { status: 'saved' }; } } : null) };
     });
-    await pc.goto('file://' + path.resolve(__dirname, '../dist/claude/index.html') + '#video'); await pc.waitForTimeout(400);
+    await pc.goto('file://' + path.resolve(__dirname, '../dist/claude/index.html') + '#splitter'); await pc.waitForTimeout(400);
     await pc.evaluate(() => { BH.splitter.limit = 110000; });
     await pc.setInputFiles('[data-vs-file]', path.resolve(__dirname, 'media/phone.mp4')); await pc.waitForSelector('.vs-file'); await pc.click('[data-vs="model:a"]'); await pc.waitForTimeout(200);
     const links = await pc.locator('.vs-part a[download]').count(), said = () => pc.evaluate(() => { const el = document.querySelector('#vs-saved'); return el.hidden ? '' : el.textContent; });

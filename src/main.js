@@ -17,7 +17,7 @@
       <a class="brand" href="#home" aria-label="Beekeeper Hub, home">${BH.logo()}<span>Beekeeper Hub</span></a>
       <div class="top-search" role="search">${I('search', 20)}<input id="q" type="search" placeholder="Search the hub" aria-label="Search the hub" autocomplete="off" aria-controls="sr" aria-expanded="false"><kbd>/</kbd><div class="sr" id="sr" role="listbox" hidden></div></div>
       ${D.faq && D.faq.entries.length ? `<a class="btn pri top-faq" href="#troubleshooting" data-faq-open title="FAQ: type your problem, get the answer (or press Ctrl+F on any page)" aria-label="FAQ: type your problem and get the answer">${I('faq', 19)}<span>FAQ</span></a>` : ''}
-      <nav class="top-links" aria-label="Quick links">${ht ? BH.ext(ht.url, `${I('hive', 18)}<span>Hive Tool</span>`, 'btn ghost') : ''}${P.video ? `<a class="btn ghost" href="#video" title="Video splitter: a recording too big to upload becomes parts that fit" aria-label="Video splitter">${I('cut', 18)}<span>Video splitter</span></a>` : ''}${wr ? BH.ext(wr.url, `${I('meet', 18)}<span>War Room</span>`, 'btn') : ''}</nav>
+      <nav class="top-links" aria-label="Quick links">${ht ? BH.ext(ht.url, `${I('hive', 18)}<span>Hive Tool</span>`, 'btn ghost') : ''}${P.splitter ? `<a class="btn ghost" href="#splitter" title="Video splitter: a recording too big to upload becomes parts that fit" aria-label="Video splitter">${I('scissors', 18)}<span>Video splitter</span></a>` : ''}${wr ? BH.ext(wr.url, `${I('meet', 18)}<span>War Room</span>`, 'btn') : ''}</nav>
       <button class="theme-btn" id="theme" type="button">${I('moon', 20).replace('<svg ', '<svg class="ic-moon" ')}${I('sun', 20).replace('<svg ', '<svg class="ic-sun" ')}</button>
     </div></header>
     <nav class="chips" id="chips" aria-label="Pages in this section"></nav>
@@ -71,7 +71,7 @@
   sheet.innerHTML = `<div class="ms-panel"><div class="ms-grab" aria-hidden="true"></div>
     <div class="ms-h"><span class="ms-brand">${BH.logo()}<b>Beekeeper Hub</b></span><button type="button" class="ms-x" aria-label="Close the menu">${I('x', 20)}</button></div>
     <nav class="ms-nav" aria-label="Hub sections">${tree('sheet')}</nav>
-    <div class="ms-quick">${ht ? BH.ext(ht.url, `${I('hive', 18)}<span>Hive Tool</span>`, 'btn') : ''}${P.video ? `<a class="btn" href="#video">${I('cut', 18)}<span>Video splitter</span></a>` : ''}${wr ? BH.ext(wr.url, `${I('meet', 18)}<span>War Room</span>`, 'btn') : ''}</div></div>`;
+    <div class="ms-quick">${ht ? BH.ext(ht.url, `${I('hive', 18)}<span>Hive Tool</span>`, 'btn') : ''}${P.splitter ? `<a class="btn" href="#splitter">${I('scissors', 18)}<span>Video splitter</span></a>` : ''}${wr ? BH.ext(wr.url, `${I('meet', 18)}<span>War Room</span>`, 'btn') : ''}</div></div>`;
   doc.body.appendChild(sheet);
   const sheetNav = BH.$('.ms-nav', sheet);
   menus(sheetNav);

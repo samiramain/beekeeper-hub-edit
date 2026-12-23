@@ -1,4 +1,4 @@
-/* Beekeeper Hub · MP4 and MOV files, for the Video splitter (src/video.js).
+/* Beekeeper Hub · MP4 and MOV files, for the Video splitter (src/splitter.js).
    split   A part is a small new header (where each picture and sound is) in front of the recording's own bytes. So it
            takes a moment whatever the size, the quality is untouched, every sound track stays, and it works in every
            browser. Cuts fall on key frames, where a video can start, and are chosen by size, not by time.
@@ -288,12 +288,13 @@
     /* Reads the parts back: every picture is there once, the times add up, and each part's first and last picture are
        the recording's own, byte for byte. */
     async function check(m, parts) {
-      const same = async (a, i, b, j) => { const x = new Uint8Array(await a.file.slice(a.tracks[0].off[i], a.tracks[0].off[i] + a.tracks[0].size[i]).arrayBuffer()), y = new Uint8Array(await b.file.slice(b.tracks[0].off[j], b.tracks[0].off[j] + b.tracks[0].size[j]).arrayBuffer()); return x.length === y.length && x.every((v, k) => v === y[k]); };
+      const picture = async (x, i) => { const t = x.tracks[0]; return new Uint8Array(await x.file.slice(t.off[i], t.off[i] + t.size[i]).arrayBuffer()); };
+      const same = (a, b) => { let i = a.length === b.length ? a.length : -1; while (i > 0 && a[i - 1] === b[i - 1]) i--; return i === 0; };
       let frames = 0, long = 0;
       for (const p of parts) {
         const q = await open(p.blob);
         frames += q.frames; long += q.end;
-        if (!(await same(q, 0, m, p.ends[0])) || !(await same(q, q.tracks[0].n - 1, m, p.ends[1]))) return false;
+        if (!same(await picture(q, 0), await picture(m, p.ends[0])) || !same(await picture(q, q.tracks[0].n - 1), await picture(m, p.ends[1]))) return false;
         if (q.tracks.length !== m.tracks.filter((t) => Math.min(p.to, t.b) - Math.max(p.from, t.a) >= 1e-3).length) return false;
       }
       return frames === m.frames && Math.abs(long - m.end) < 0.05 * parts.length;
@@ -322,11 +323,13 @@
       });
     }
 
-    /* The smaller copy: the short side at most o.short pixels, never enlarged, and fewer bits than the recording uses. */
+    /* What the smaller copy will be. Its short side has o.side pixels at most, never more than the recording's, and both
+       sides are even, as encoders ask. Its bits follow the encoders' usual rule: fewer points need fewer bits, but not in
+       proportion (to the power of 0.75). And it takes three quarters of the recording's own bits at most. */
     function smaller(m, o) {
-      const k = Math.min(1, o.short / Math.min(m.w, m.h)), even = (x) => Math.max(2, Math.round(x * k / 2) * 2), w = even(m.w), h = even(m.h);
-      const sound = m.tracks.slice(1).reduce((s, t) => t.size.reduce((x, y) => x + y, s), 0), now = (m.bytes - sound) * 8 / m.end;
-      const rate = Math.round(Math.min(o.rate * Math.max(0.35, Math.min(1, w * h / (1080 * 2340))), now * 0.8));
+      const side = Math.min(m.w, m.h), by = side > o.side ? o.side / side : 1, [w, h] = [m.w, m.h].map((x) => 2 * Math.max(1, Math.round(x * by / 2)));
+      let sound = 0; for (const t of m.tracks.slice(1)) for (const x of t.size) sound += x;
+      const uses = (m.bytes - sound) * 8 / m.end, rate = Math.round(Math.min(uses * 0.75, o.bits * (w * h / (1080 * 1920)) ** 0.75));
       return { w, h, rate, bytes: Math.round(m.end * rate / 8 + sound) };
     }
     async function encoding(to, o, hard) {
@@ -344,10 +347,10 @@
       return list;
     }
     /* Can this browser do it, and is it worth doing? why: tools, picture (it can't read this kind of video), small (it
-       would save less than a fifth; o.any asks for a copy all the same). */
+       wouldn't save much more than a quarter; o.any asks for a copy all the same). */
     async function able(m, o) {
       const to = smaller(m, o), no = (why) => ({ ok: false, why, ...to });
-      if (to.bytes > m.bytes * 0.8 && !o.any) return no('small');
+      if (to.bytes > m.bytes * 0.745 && !o.any) return no('small');
       /* Firefox says yes and then writes broken files, so it isn't offered there. */
       if (typeof VideoEncoder !== 'function' || typeof VideoDecoder !== 'function' || typeof OffscreenCanvas !== 'function' || /Firefox/.test(UA)) return no('tools');
       if (!(await encoding(to, o, 'no-preference'))) return no('tools');
@@ -404,7 +407,7 @@
       const v = m.tracks[0], to = smaller(m, o), into = await encoding(to, o, hard) || await encoding(to, o, 'no-preference'), from = await decoding(m, hard) || await decoding(m, 'no-preference');
       if (!into) throw fail('tools');
       if (!from) throw fail('picture');
-      const sink = await store(o.name || 'bh-video', to.bytes), read = reader(m.file);
+      const sink = await store(o.name || 'splitter-copy', to.bytes), read = reader(m.file);
       let broke = null, alive = Date.now(), seen = alive, wake = null, said = 0, done = 0;
       const ping = () => { alive = Date.now(); if (wake) { const w = wake; wake = null; w(); } };
       /* Stuck: nothing for 45 seconds. A gap in our own clock is a phone that slept, which starts the count again. */
@@ -425,7 +428,7 @@
           try {
             const dc = meta && meta.decoderConfig;
             if (dc && dc.description) {
-              const D = dc.description, b = ArrayBuffer.isView(D) ? new Uint8Array(D.buffer, D.byteOffset, D.byteLength).slice() : new Uint8Array(D).slice();
+              const D = dc.description, b = new Uint8Array(D.byteLength); b.set(new Uint8Array(D.buffer || D, D.byteOffset || 0, D.byteLength));
               if (!last || last.length !== b.length || b.some((x, i) => x !== last[i])) { last = b; entries.push(entry(to, b, dc.colorSpace)); }
             }
             const b = new Uint8Array(c.byteLength); c.copyTo(b);
@@ -438,18 +441,19 @@
       });
       enc.configure(into);
 
-      /* Pictures come back from the decoder one by one: in viewing order, at most o.fps a second (extra ones are left out,
-         none are added: a phone records few while the screen is still), then to the encoder. */
+      /* Pictures come back from the decoder one by one, in viewing order, then go to the encoder. Time earns them: o.fps for
+         every second, each one kept uses one up, and hardly any are saved up. So a fast recording thins out evenly, and a
+         slow one keeps every picture it has. */
       const idx = pick(v, v.a, v.b), us = (i) => Math.round(shown(v, i) * 1e6), due = idx.map(us).sort((a, b) => a - b);
       const canvas = new OffscreenCanvas(to.w, to.h), pen = canvas.getContext('2d', { alpha: false }), waiting = [];
       pen.imageSmoothingQuality = 'high';
-      let next = 0, kept = -1, key = -1;
+      let next = 0, key = -1, credit = 1, was = v.a;
+      const earned = (t) => { credit = Math.min(1.25, credit + Math.max(0, t - was) * o.fps); was = t; if (credit < 0.7) return false; credit -= 1; return true; };
       const give = (f) => {
         const t = f.timestamp / 1e6;
         try {
-          if (!broke && t >= v.a - 1e-5 && t < v.b - 1e-5 && (kept < 0 || t - kept >= 1 / o.fps - 0.004)) {
+          if (!broke && t >= v.a - 1e-5 && t < v.b - 1e-5 && earned(t)) {
             const fresh = key < 0 || t - key >= 5; if (fresh) key = t;
-            kept = t;
             /* The encoder resizes an ordinary picture itself, which keeps its colours as they are. Safari, phones and HDR
                pictures go through a canvas, where the result is the same everywhere. */
             if (/^(I420|NV12)$/.test(f.format || '') && !PHONE && (!APPLE || (f.displayWidth === to.w && f.displayHeight === to.h))) enc.encode(f, { keyFrame: fresh });

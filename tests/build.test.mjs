@@ -396,13 +396,13 @@ test('the artifacts note is on the task pages, in Troubleshooting and in Quick-S
 });
 
 test('the Video splitter: in the Task menu, the search, the recording guide, both walkthroughs and Quick-Self Help', () => {
-  assert.ok(PAGE_IDS.includes('video') && data.search.some((x) => x.r === 'video'));
-  assert.equal(data.guides.record.steps.filter((s) => s.see && s.see.route === 'video').length, 1);
-  for (const [k, tr] of Object.entries(data.sim.tracks)) assert.match(JSON.stringify(tr), /href=\\"#video\\"/, k);
+  assert.ok(PAGE_IDS.includes('splitter') && data.search.some((x) => x.r === 'splitter'));
+  assert.equal(data.guides.record.steps.filter((s) => s.see && s.see.route === 'splitter').length, 1);
+  for (const [k, tr] of Object.entries(data.sim.tracks)) assert.match(JSON.stringify(tr), /href=\\"#splitter\\"/, k);
   const e = data.faq.entries.find((x) => x.id === 'e-upload-too-big');
-  assert.equal(e.links[0].h, '#video');
+  assert.equal(e.links[0].h, '#splitter');
   /* It works on the CB's own device: no library, no address, nothing sent. A worker runs the engine's own text. */
-  for (const f of ['src/mp4.js', 'src/video.js']) assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), /https?:\/\/(?!www\.w3\.org)|\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\bimport\b/, f);
+  for (const f of ['src/mp4.js', 'src/splitter.js']) assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), /https?:\/\/(?!www\.w3\.org)|\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\bimport\b/, f);
 });
 
 test('the New window on Home (site.json → announce) says something short, leads to a real page and has a last day', () => {
@@ -419,7 +419,7 @@ test('no em dashes anywhere in the hub\'s text', () => {
   const t = JSON.stringify(data);
   const at = t.indexOf('—');
   assert.equal(at, -1, at < 0 ? '' : t.slice(Math.max(0, at - 80), at + 40));
-  for (const f of ['src/core.js', 'src/art.js', 'src/components.js', 'src/faq.js', 'src/pages.js', 'src/sections.js', 'src/mp4.js', 'src/video.js', 'src/news.js', 'src/main.js', 'src/index.html'])
+  for (const f of ['src/core.js', 'src/art.js', 'src/components.js', 'src/faq.js', 'src/pages.js', 'src/sections.js', 'src/mp4.js', 'src/splitter.js', 'src/news.js', 'src/main.js', 'src/index.html'])
     for (const line of readFileSync(join(ROOT, f), 'utf8').split('\n')) if (line.includes('—') && !/^\s*(\/\*|\/\/|\*)/.test(line)) assert.fail(`${f}: ${line.trim().slice(0, 100)}`);
 });
 

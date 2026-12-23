@@ -25,9 +25,9 @@
       <rect class="nw-glass" x="1.5" y="12" width="49" height="48" rx="12"/><path class="nw-shine" d="M10 25v13"/><rect class="nw-lid" x="6" y="3" width="40" height="10" rx="5"/>
       <rect class="nw-no" x="16" y="31" width="20" height="19" rx="5.5"/><text x="26" y="45.2">${k + 1}</text>
       <g class="nw-ok"><circle cx="48" cy="15" r="9.5"/><path d="m43.8 15.3 2.9 2.9 5-5.7"/></g></g></g>`;
-  const snip = (k) => `<g transform="translate(${132 + k * 96} 49)"><g class="nw-snip" style="--k:${k}"><circle r="15"/>${I('cut', 18).replace('<svg ', '<svg x="-9" y="-9" ')}</g></g>`;
+  const snip = (k) => `<g transform="translate(${132 + k * 96} 49)"><g class="nw-snip" style="--k:${k}"><circle r="15"/>${I('scissors', 18).replace('<svg ', '<svg x="-9" y="-9" ')}</g></g>`;
   const SCENE = {
-    video: () => `<svg class="nw-scene" viewBox="0 0 360 180" focusable="false"><clipPath id="nw-in"><rect x="1.5" y="12" width="49" height="48" rx="12"/></clipPath>${[0, 1, 2].map(jar).join('')}${[0, 1, 2].map(piece).join('')}${[0, 1].map(snip).join('')}</svg>`
+    splitter: () => `<svg class="nw-scene" viewBox="0 0 360 180" focusable="false"><clipPath id="nw-in"><rect x="1.5" y="12" width="49" height="48" rx="12"/></clipPath>${[0, 1, 2].map(jar).join('')}${[0, 1, 2].map(piece).join('')}${[0, 1].map(snip).join('')}</svg>`
   };
   /* Anything else that is new: its own icon in a cell of the honeycomb. */
   const cell = () => `<span class="nw-cell"><svg viewBox="0 0 100 112" focusable="false"><path d="M50 4 95 30v52L50 108 5 82V30z"/></svg>${I(P[N.route].icon, 44)}</span>`;

@@ -128,9 +128,9 @@ Merged on 18 Dec: pull request #7 (troubleshooting-section-and-play-the-user) an
 - **Also in the task guide**: The task, step by step ends its "Run the conversations" step with the same flow chart (with All steps and One at a time): three columns on the CA and AU track, Agent Gemini and Muse only on the UK track.
 - **Taken from the pull request**: Muse's prompt is now "turn this full chat into a shareable page without changing anything" (it said "a shareable link"), and "If it doesn't make the page, send it again until it does".
 
-## From the team's pull request #9: the Video splitter
+## The Video splitter
 
-Added on 22 Dec, from the idea in pull request #9 (Video Splitter & Compressor, by westrangeloops): a page in the Task menu that turns a recording too big to upload into parts that fit, named for the task. Built again for the hub, in its own colours.
+Added on 22 Dec: a page in the Task menu that turns a recording too big to upload into parts that fit, with the file names the task asks for. Made for the hub, in its own colours.
 
 | What | Now |
 | --- | --- |
@@ -140,8 +140,11 @@ Added on 22 Dec, from the idea in pull request #9 (Video Splitter & Compressor, 
 | Smaller file | At most 1080 pixels on the short side and 30 pictures a second. The sound is copied as it is. It needs Chrome or Edge on a computer; other browsers are told so. |
 | The check | Before the parts are offered, the page reads them back: every picture once, the times add up, the first and last picture of each part unchanged. |
 
-- **Changed from the pull request**: parts are cut by size, not by time. A recording that is quiet first and busy later came out as 14 MB and 1.71 GB from the pull request's equal-time split; here it is 872 MB and 854 MB. The model is asked, never assumed: the pull request starts on Agent Gemini, so a Muse recording could be saved under Agent Gemini's names. Every sound track stays (iPhone recordings can have two). No library: the pull request's adds about 780 KB to the page, and changes to the lock file and the deploy workflow.
-- **Kept from it**: everything on the CB's own device, the file names, the choice between the original and a smaller file, the number of parts, Save all to a folder.
+- **Cut by size, not by time**: size is what stops an upload. A test recording that is quiet first and busy later comes out as 872 MB and 854 MB; cut into two halves of equal length it would be 14 MB and 1.71 GB.
+- **The model is asked, never assumed**, because the file names depend on it.
+- **Every sound track stays** (iPhone recordings can have two), and there is **no library**, no change to the lock file and none to the deploy workflow.
+- **Also there**: one part more or fewer (never fewer than fit), playing a part before saving it, saving every part to a folder, and the next model's recording in one press.
+- **The smaller copy**: a fast recording is thinned out evenly to 30 pictures a second, a slow one keeps every picture it has. It is offered only when it saves more than a quarter.
 - **Easy to find**: a button on Home after Hive Tool, a link in the top bar and in the phone's menu, and a New window that opens on Home once per person (until 28 Feb 2027). Closed, a bee flies from it to the button. The window is reusable: `content/site.json` → `announce`.
 - **Linked from**: Record the conversation (the last step), the Screen Recording field in both walkthroughs, Quick-Self Help ("My recording is too big to upload. How do I split it?") and What's new.
 - **Quick-Self Help's search**: a sentence ending in "split" no longer counts as "split recording", so that search finds the right answer first.
@@ -162,7 +165,7 @@ Built and tested, and **on**. It goes through the team's Google Form (content/si
 - **Hive Tool** (a separate app) still says N/A for Agent Gemini's link; it needs the same update.
 - **The doc says "3 tracked time clocks" but lists four**: the hub shows all four, without the number. The doc's "Where do I pause the task?" explains how pausing works, not where, so the hub asks "How does pausing a task work?".
 - **The launch thread** still has no link.
-- **The real upload limit** is not in any guideline or other source; 1 GB comes from pull request #9. So the CB can choose 500 MB, 1 GB, 2 GB or 5 GB, and it starts on 1 GB. Once the QM team confirms the number, set it as `usual` in `src/video.js` and change "keep 1 GB" in Quick-Self Help and What's new.
+- **The real upload limit** is not in any guideline or other source. So the CB can choose 500 MB, 1 GB, 2 GB or 5 GB, and it starts on 1 GB, a careful starting point. Once the QM team confirms the number, set it as `usual` in `src/splitter.js` and change "keep 1 GB" in Quick-Self Help and What's new.
 - **The Video splitter on real phones and in Safari and Firefox** has not been tried yet: it was tested in Chromium, with phone-style recordings and public iPhone samples.
 - **The team site still serves the doc's original dashboard screenshot** (media/platform/dashboard.png, from the Platform page update), with a QM's full name and work email. Merging this branch removes it from the site; it stays in the repository's history unless its owner removes it.
 
@@ -170,4 +173,4 @@ Built and tested, and **on**. It goes through the team's Google Form (content/si
 
 30 build tests (links, sections, the doc's names and order, moved addresses, the new wording, the artifacts note, no em dashes, the merged pieces in the hub's palette, the flow chart in the task guide, the one-way feedback config, the New window's words, page and last day, no private addresses), 217 browser checks (every page on a computer and a phone, the menus, the phone sheet, Onboarding, the Troubleshooting pages and the flow chart, the task guide's flow chart, the Play the user game, the Video splitter with every file it saves and each upload limit, the New window on Home, Quick-Self Help and Ctrl+F, old addresses, usage counts and Send feedback sent, offline, failing and in the Claude version, with every request to Google answered by the tests), 12 tests of the Video splitter's engine (every picture and sound of two small recordings, compared with what another program finds in them), and 28 checks for the support and usage-count scripts (the form transport, onHubFormSubmit and enableHubIntake included).
 
-At real size, by hand: a 5.7 GB recording at 500 MB, 2 GB and 5 GB (12, 3 and 2 parts, each under its limit; the parts saved at 2 GB and 5 GB hold all 12,000 pictures), and a 9 GB one at 5 GB: two parts of 4.5 GB, every picture and sound identical to the original's, and both play to their end.
+At real size, by hand: a 5.7 GB recording at 500 MB, 2 GB and 5 GB (12, 3 and 2 parts, each under its limit; the parts saved at 2 GB and 5 GB hold all 12,000 pictures and all the sound, unchanged and in order), and a 9 GB one at 5 GB: two parts of 4.5 GB, every picture and sound identical to the original's, and both play to their end. The smaller copy, on six phone-style recordings (a chat that mostly stands still, and 24 to 120 pictures a second): fast ones thinned out evenly, slow ones whole, the sound identical, the words sharp.
